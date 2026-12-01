@@ -27,16 +27,18 @@ class RoundaboutTests(unittest.TestCase):
         self.assertTrue(all(c['vertex']=='' for c in r.curves))
         a.reverse();self.assertEqual(Result([a],[]).vertices,[])
         a.roundabout=False
-        self.assertEqual(len(Result([a],[]).vertices),4)
+        self.assertEqual(len(Result([a],[]).vertices),5)
 
-    def test_straight_access_has_no_vertices_for_both_orders_and_directions(self):
+    def test_straight_access_keeps_only_endpoints_for_both_orders_and_directions(self):
         a=ring();access=Axis('access','ACCESO','0',[Segment((5,-20),(5,20))])
         for reverse in [False,True]:
             if reverse:access.reverse();a.reverse()
             for axes in [[a,access],[access,a]]:
                 r=Result(axes,[])
-                self.assertEqual(r.vertices,[])
-                self.assertEqual(r.axis_vertices[access.handle],[])
+                self.assertEqual(len(r.vertices),2)
+                self.assertEqual(len(r.axis_vertices[access.handle]),2)
+                self.assertTrue(all(v['ejes']==['ACCESO'] for v in r.vertices))
+                self.assertEqual({(v['x'],v['y']) for v in r.vertices},{(5,-20),(5,20)})
                 self.assertTrue(all(c['vertex']=='' for c in r.curves))
                 self.assertEqual(len(r.curves),4)
 
@@ -49,7 +51,7 @@ class RoundaboutTests(unittest.TestCase):
         r=Result(axes,[])
         self.assertEqual(r.vertices,[]);self.assertEqual(len(r.curves),3)
         axes[0].selected=True;axes[0].roundabout=False
-        self.assertEqual(len(Result(axes,[]).vertices),1)  # Solo el PI del arco sin marcar.
+        self.assertEqual(len(Result(axes,[]).vertices),3)  # Extremos y PI del arco sin marcar.
 
     def test_no_parallel_tangent_warning_for_roundabout(self):
         a=Axis('a','G','0',[Segment((1,0),(-1,0),1)],roundabout=True)

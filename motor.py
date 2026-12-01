@@ -1,4 +1,4 @@
-"""Replantea 0.8: replanteo exacto de rectas y arcos planos; no modifica ejes."""
+"""Replantea 0.8.1: replanteo exacto de rectas y arcos planos; no modifica ejes."""
 from dataclasses import dataclass
 from pathlib import Path
 import math, json, csv, tempfile
@@ -152,12 +152,15 @@ class Result:
         events={a.handle:[] for a in self.axes}
         def event(axis,station,kind,p,pk,curve=None):
             # Clasificación manual por eje; los accesos conservan sus propios V.
-            if axis.roundabout and kind=='PI':return
+            if axis.roundabout and kind in ('V','PI'):return
             events[axis.handle].append((station,len(events[axis.handle]),kind,p,pk,curve))
-        # Solo el PI de una curva genera V. Los extremos de rectas y los
-        # encuentros entre ejes no son vértices de replanteo.
+        # V: inicio/final del eje y PI de curvas. Las uniones interiores
+        # (incluidas TE/TS) y cruces no generan V por sí solos.
         for axis in self.axes:
             pk=axis.pk0
+            if axis.segments:
+                event(axis,pk,'V',axis.segments[0].a,pk)
+                event(axis,pk+axis.length,'V',axis.segments[-1].b,pk+axis.length)
             for j,seg in enumerate(axis.segments):
                 if seg.center is not None:
                     self.curve_n+=1;n=self.curve_n
@@ -170,10 +173,10 @@ class Result:
                 pk+=seg.length
             ordered=[];self.axis_vertices[axis.handle]=ordered
             for station,_,kind,p,point_pk,curve in sorted(events[axis.handle],key=lambda e:(round(e[0],8),e[1])):
-                if kind=='PI':
+                if kind in ('V','PI'):
                     label=self.vertex(p,axis.name,point_pk)
                     if not ordered or ordered[-1]['id']!=label:ordered.append(dict(id=label,p=tuple(p)))
-                    curve['vertex']=label
+                    if kind=='PI':curve['vertex']=label
                 else:
                     group='CENTROS DE CURVAS' if kind=='C' else 'TANGENTES'
                     self.point(f"{kind}{curve['id']}",p,group,axis.name,point_pk)
@@ -390,7 +393,7 @@ def export(doc,result,out,text_height=1.5,pk_step=100,label_overrides=None,scale
     (out/'Configuracion.json').write_text(json.dumps(dict(escala=scale,**profile,transition_short=transition_short,transition_long=transition_long,radial_arrow=.75,center_mark=2.5,annotation_rgb=[0,0,0],vertex_rgb=[0,0,250],tablas=TABLE_FORMAT,anotaciones_curvas=ANNOTATION_FORMAT),indent=2),encoding='utf-8')
     (out/'Ejes.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
     summary=dict(ejes=len(result.axes),curvas=len(result.curves),vertices=len(result.groups['VÉRTICES']),tangencias=len(result.groups['TANGENTES']),incidencias=len(result.warnings))
-    (out/'Revision.txt').write_text('REPLANTEA 0.8 — PRUEBA PARA REVISIÓN\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n\n'+ '\n'.join(result.warnings)+'\n\nNumeración según orden de ejes y sentido de recorrido. Perfil de escala en Configuracion.json. Sin ajuste de coordenadas ni radios. Ejes fuente conservados. Coordenadas en dibujo: 3 decimales; CSV: 6. PK independientes por entidad, origen 0 salvo configuración. Ejes sin nombre: E01… Revisión de continuidad y sentido pendiente. No se crean bases BR ni cotas Z. Salida exclusivamente XY. Numeración de curvas independiente de V; la relación está en Curvas.csv. Los textos CAD son editables. Uniones y cierres no se reparan automáticamente. Glorietas: clasificación manual documentada en Ejes.json; no generan V ni líneas auxiliares a PI. Solo los PI de curvas generan V; extremos de rectas, encuentros y TE/TS no generan V. Los accesos conservan únicamente los V de sus curvas. Tablas ARIAL 2; filas 4; columnas 10/19.2289/19.2289; anclaje X/Y medio centro a 9.1366 derecha y 2.0211 abajo de la esquina de su celda. Identificadores azules; coordenadas y rejilla negras. Centros con círculo azul R1 y MTEXT ARIAL 1.75 con fondo RGB 250,250,250 y factor 1.0001. Ángulo interior en gon con 4 decimales como DIMENSION; directrices MULTILEADER TE/TS hacia puntos medios de PI–tangencias. No se generan ángulos ni directrices de PI en glorietas.\n',encoding='utf-8')
+    (out/'Revision.txt').write_text('REPLANTEA 0.8.1 — PRUEBA PARA REVISIÓN\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n\n'+ '\n'.join(result.warnings)+'\n\nNumeración según orden de ejes y sentido de recorrido. Perfil de escala en Configuracion.json. Sin ajuste de coordenadas ni radios. Ejes fuente conservados. Coordenadas en dibujo: 3 decimales; CSV: 6. PK independientes por entidad, origen 0 salvo configuración. Ejes sin nombre: E01… Revisión de continuidad y sentido pendiente. No se crean bases BR ni cotas Z. Salida exclusivamente XY. Numeración de curvas independiente de V; la relación está en Curvas.csv. Los textos CAD son editables. Uniones y cierres no se reparan automáticamente. Glorietas: clasificación manual documentada en Ejes.json; no generan V ni líneas auxiliares a PI. Generan V los inicios y finales de ejes y los PI de curvas. Los encuentros y TE/TS interiores no generan V. Los accesos conservan sus extremos y los V de sus curvas. Tablas ARIAL 2; filas 4; columnas 10/19.2289/19.2289; anclaje X/Y medio centro a 9.1366 derecha y 2.0211 abajo de la esquina de su celda. Identificadores azules; coordenadas y rejilla negras. Centros con círculo azul R1 y MTEXT ARIAL 1.75 con fondo RGB 250,250,250 y factor 1.0001. Ángulo interior en gon con 4 decimales como DIMENSION; directrices MULTILEADER TE/TS hacia puntos medios de PI–tangencias. No se generan ángulos ni directrices de PI en glorietas.\n',encoding='utf-8')
     return dest,summary
 
 def label_layout(result,h=1.5,profile=None):

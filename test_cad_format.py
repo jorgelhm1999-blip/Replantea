@@ -6,27 +6,25 @@ from formato_cad import LAYERS,DISTANCE_LAYER
 
 class CadFormatTests(unittest.TestCase):
     def test_distances_do_not_join_separate_axes(self):
-        q=math.tan(math.pi/8)
-        a=Axis('a','A','0',[Segment((10,0),(0,10),q),Segment((0,10),(-10,20),-q)])
-        b=Axis('b','B','0',[Segment((110,50),(100,60),q),Segment((100,60),(90,70),-q)])
+        a=Axis('a','A','0',[Segment((0,0),(10,0))]);b=Axis('b','B','0',[Segment((100,50),(115,50))])
         with tempfile.TemporaryDirectory() as tmp:
             out,_=export(ezdxf.new(),Result([a,b],[]),tmp);z=ezdxf.readfile(out)
             texts=list(z.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]'))
-            self.assertEqual([t.text for t in texts],['V1-V2=20.00','V3-V4=20.00'])
+            self.assertEqual([t.text for t in texts],['V1-V2=10.00','V3-V4=15.00'])
             for t in texts:
                 self.assertEqual(t.dxf.char_height,1.5);self.assertEqual(t.dxf.line_spacing_factor,1)
                 self.assertFalse(t.dxf.get('bg_fill',0));self.assertEqual(t.dxf.color,256)
             self.assertEqual(z.layers.get(DISTANCE_LAYER).rgb,(0,187,250))
 
-    def test_crossing_straight_axes_have_no_vertex_distances(self):
+    def test_crossing_straight_axes_have_only_endpoint_distances(self):
         a=Axis('a','A','0',[Segment((0,0),(100,0))]);b=Axis('b','B','0',[Segment((50,-20),(50,20))])
         for reverse in (False,True):
             if reverse:a.reverse();b.reverse()
             r=Result([a,b],[])
-            self.assertEqual(r.vertices,[])
+            self.assertEqual(len(r.vertices),4)
             with tempfile.TemporaryDirectory() as tmp:
                 out,_=export(ezdxf.new(),r,tmp);z=ezdxf.readfile(out)
-                self.assertEqual(list(z.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]')),[])
+                self.assertEqual([e.text for e in z.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]')],['V1-V2=100.00','V3-V4=40.00'])
 
     def test_pk_text_is_on_tick_normal_and_all_generated_entities_by_layer(self):
         a=Axis('a','A','0',[Segment((0,0),(250,0))])

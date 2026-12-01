@@ -45,8 +45,8 @@ def run(gui=False,require_frozen=False):
             if entity.dxf.layer in LAYERS:
                 assert entity.dxf.color==256 and not entity.dxf.hasattr('true_color')
                 assert reread.layers.get(entity.dxf.layer).rgb==LAYERS[entity.dxf.layer]
-        assert not list(reread.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]'))
-        assert len(result.vertices)==1 and result.curves[0]['vertex']=='V1'
+        assert len(list(reread.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]')))==2
+        assert len(result.vertices)==3 and result.curves[0]['vertex']=='V2'
         for label in reread.modelspace().query('MTEXT[layer=="RP_VERTICES_TXT"]'):
             assert label.dxf.char_height==1.75 and label.dxf.width==1.75
             assert abs(label.dxf.line_spacing_factor*1.75*5/3-2.9167)<1e-8
@@ -92,11 +92,11 @@ def run(gui=False,require_frozen=False):
                 assert app.tree.get_children()[0]==other.handle
                 assert app.tree.selection()==(other.handle,)
                 assert camera==(app.origin,app.scale)
-                assert all('B' not in v['ejes'] for v in app.result.vertices)
+                assert app.result.vertices[0]['x']==140
                 assert app.tree.bind('<Shift-Up>') and app.tree.bind('<Shift-Down>')
                 app.drawing_scale.set('1:1000');app.change_profile();root.update()
                 assert app.export_scale=='1:1000' and app.profile['vertex_height']==1.75
-                app.reverse();assert all('B' not in v['ejes'] for v in app.result.vertices)
+                app.reverse();assert app.result.vertices[0]['x']==180
                 arrow=app.canvas.find_withtag('direction_arrow')[0];coords=app.canvas.coords(arrow);assert coords[2]<coords[0]
                 app.reorder(1);assert app.axes[-1] is other
                 # Arrastre real por coordenadas del Treeview, con varias filas de distancia.
@@ -125,7 +125,7 @@ def run(gui=False,require_frozen=False):
                 app.set_roundabout(False);root.update()
                 assert all(not app.axis(h).roundabout for h in handles)
                 assert any(primary.name in v['ejes'] for v in app.result.vertices)
-                assert all('B' not in v['ejes'] for v in app.result.vertices)
+                assert any('B' in v['ejes'] for v in app.result.vertices)
                 # Doble clic sobre la columna Glorieta, incluso con varias filas seleccionadas.
                 box=app.tree.bbox(primary.handle,'roundabout');assert box
                 app.edit(SimpleNamespace(x=box[0]+box[2]//2,y=box[1]+box[3]//2));root.update()

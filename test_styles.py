@@ -9,7 +9,7 @@ class OrderAndStyleTests(unittest.TestCase):
         a=Axis('a','A','0',[Segment((10,0),(0,10),q),Segment((0,10),(-10,20),-q)])
         b=Axis('b','B','0',[Segment((110,0),(100,10),q)])
         r=Result([a,b],[])
-        self.assertEqual([(v['id'],round(v['x']),round(v['y'])) for v in r.vertices],[('V1',10,10),('V2',-10,10),('V3',110,10)])
+        self.assertEqual([(v['id'],round(v['x']),round(v['y'])) for v in r.vertices],[('V1',10,0),('V2',10,10),('V3',-10,10),('V4',-10,20),('V5',110,0),('V6',110,10),('V7',100,10)])
         r=Result([b,a],[]);self.assertAlmostEqual(r.vertices[0]['x'],110)
         a.reverse();r=Result([a,b],[]);self.assertAlmostEqual(r.vertices[0]['x'],-10)
     def test_move_axes(self):
