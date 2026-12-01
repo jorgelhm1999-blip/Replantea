@@ -6,26 +6,27 @@ from formato_cad import LAYERS,DISTANCE_LAYER
 
 class CadFormatTests(unittest.TestCase):
     def test_distances_do_not_join_separate_axes(self):
-        a=Axis('a','A','0',[Segment((0,0),(10,0))]);b=Axis('b','B','0',[Segment((100,50),(115,50))])
+        q=math.tan(math.pi/8)
+        a=Axis('a','A','0',[Segment((10,0),(0,10),q),Segment((0,10),(-10,20),-q)])
+        b=Axis('b','B','0',[Segment((110,50),(100,60),q),Segment((100,60),(90,70),-q)])
         with tempfile.TemporaryDirectory() as tmp:
             out,_=export(ezdxf.new(),Result([a,b],[]),tmp);z=ezdxf.readfile(out)
             texts=list(z.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]'))
-            self.assertEqual([t.text for t in texts],['V1-V2=10.00','V3-V4=15.00'])
+            self.assertEqual([t.text for t in texts],['V1-V2=20.00','V3-V4=20.00'])
             for t in texts:
                 self.assertEqual(t.dxf.char_height,1.5);self.assertEqual(t.dxf.line_spacing_factor,1)
                 self.assertFalse(t.dxf.get('bg_fill',0));self.assertEqual(t.dxf.color,256)
             self.assertEqual(z.layers.get(DISTANCE_LAYER).rgb,(0,187,250))
 
-    def test_shared_vertex_follows_each_axis_in_both_directions(self):
+    def test_crossing_straight_axes_have_no_vertex_distances(self):
         a=Axis('a','A','0',[Segment((0,0),(100,0))]);b=Axis('b','B','0',[Segment((50,-20),(50,20))])
         for reverse in (False,True):
             if reverse:a.reverse();b.reverse()
             r=Result([a,b],[])
-            expected=[f"{u['id']}-{v['id']}={math.dist(u['p'],v['p']):.2f}" for axis in [a,b] for u,v in zip(r.axis_vertices[axis.handle],r.axis_vertices[axis.handle][1:])]
+            self.assertEqual(r.vertices,[])
             with tempfile.TemporaryDirectory() as tmp:
                 out,_=export(ezdxf.new(),r,tmp);z=ezdxf.readfile(out)
-                actual=[t.text for t in z.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]')]
-                self.assertEqual(actual,expected);self.assertEqual(len(actual),4)
+                self.assertEqual(list(z.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]')),[])
 
     def test_pk_text_is_on_tick_normal_and_all_generated_entities_by_layer(self):
         a=Axis('a','A','0',[Segment((0,0),(250,0))])

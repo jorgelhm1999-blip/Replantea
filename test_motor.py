@@ -32,7 +32,9 @@ class GeometryTests(unittest.TestCase):
         b=Axis('b','B','0',[Segment((0,10),(0,20))])
         r=Result([a,b],[])
         loc=next(l for l in r.locations if dist(l['p'],(0,10))<EPS)
-        self.assertTrue('TS1' in loc['labels']);self.assertTrue(any(x.startswith('V') for x in loc['labels']))
+        self.assertTrue('TS1' in loc['labels']);self.assertFalse(any(x.startswith('V') for x in loc['labels']))
+        self.assertEqual(len(r.vertices),1)
+        self.assertLess(dist((r.vertices[0]['x'],r.vertices[0]['y']),(10,10)),EPS)
     def test_export_preserves_input(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp=Path(tmp);d=ezdxf.new();d.units=6;e=d.modelspace().add_lwpolyline([(0,0,.2),(10,0,0)],format='xyb');d.saveas(tmp/'in.dxf')

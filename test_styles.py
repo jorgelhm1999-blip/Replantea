@@ -4,13 +4,14 @@ import ezdxf
 from motor import *
 
 class OrderAndStyleTests(unittest.TestCase):
-    def test_intersection_numbered_in_traversal(self):
-        a=Axis('a','A','0',[Segment((0,0),(100,0))]);b=Axis('b','B','0',[Segment((25,-10),(25,10))])
+    def test_curve_vertices_numbered_in_traversal(self):
+        q=math.tan(math.pi/8)
+        a=Axis('a','A','0',[Segment((10,0),(0,10),q),Segment((0,10),(-10,20),-q)])
+        b=Axis('b','B','0',[Segment((110,0),(100,10),q)])
         r=Result([a,b],[])
-        self.assertEqual([(v['id'],v['x'],v['y']) for v in r.vertices[:3]],[('V1',0,0),('V2',25,0),('V3',100,0)])
-        self.assertEqual(r.vertices[1]['ejes'],['A','B'])
-        r=Result([b,a],[]);self.assertEqual((r.vertices[0]['x'],r.vertices[0]['y']),(25,-10))
-        a.reverse();r=Result([a,b],[]);self.assertEqual(r.vertices[0]['x'],100)
+        self.assertEqual([(v['id'],round(v['x']),round(v['y'])) for v in r.vertices],[('V1',10,10),('V2',-10,10),('V3',110,10)])
+        r=Result([b,a],[]);self.assertAlmostEqual(r.vertices[0]['x'],110)
+        a.reverse();r=Result([a,b],[]);self.assertAlmostEqual(r.vertices[0]['x'],-10)
     def test_move_axes(self):
         axes=[Axis(c,c,'0',[]) for c in 'abcde']
         move_axes(axes,['c','d'],-1);self.assertEqual(''.join(a.handle for a in axes),'acdbe')

@@ -29,15 +29,14 @@ class RoundaboutTests(unittest.TestCase):
         a.roundabout=False
         self.assertEqual(len(Result([a],[]).vertices),4)
 
-    def test_access_intersection_retained_for_both_orders_and_directions(self):
+    def test_straight_access_has_no_vertices_for_both_orders_and_directions(self):
         a=ring();access=Axis('access','ACCESO','0',[Segment((5,-20),(5,20))])
         for reverse in [False,True]:
             if reverse:access.reverse();a.reverse()
             for axes in [[a,access],[access,a]]:
                 r=Result(axes,[])
-                self.assertEqual(len(r.vertices),4)
-                self.assertEqual([v['id'] for v in r.vertices],['V1','V2','V3','V4'])
-                self.assertTrue(all(v['ejes']==['ACCESO'] for v in r.vertices))
+                self.assertEqual(r.vertices,[])
+                self.assertEqual(r.axis_vertices[access.handle],[])
                 self.assertTrue(all(c['vertex']=='' for c in r.curves))
                 self.assertEqual(len(r.curves),4)
 
