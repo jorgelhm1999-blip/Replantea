@@ -72,6 +72,23 @@ def run(gui=False,require_frozen=False):
         assert json.loads((temp/'glorieta'/'Ejes.json').read_text())[0]['glorieta']
         axes[0].roundabout=False
         primary=axes[0]
+        from proyecto import save_project,open_project,append_axes,state_key
+        project_path=temp/'portatil.replantea.json'
+        project_view=dict(scale='1:2000',show_centers=False,transition_short=3.5,transition_long=32.646,
+                          view_scale=1.,view_origin=(0.,0.),label_overrides={},highlighted_axes=[],sources=['origen.dwg'],show_issues=False)
+        save_project(project_path,d,axes,w,project_view)
+        portable,portable_axes,portable_warnings,portable_view=open_project(project_path)
+        assert state_key(portable_axes,portable_view)==state_key(axes,project_view)
+        portable_out,_=export(portable,Result(portable_axes,portable_warnings),temp/'salida_proyecto')
+        assert not ezdxf.readfile(portable_out).audit().errors
+        import copy
+        extra_doc=copy.deepcopy(d)
+        extra_doc.modelspace().add_line((1600,200),(1640,200))
+        extra_path=temp/'ejes_adicionales.dxf';extra_doc.saveas(extra_path)
+        extra_doc,extra_axes,extra_warnings=load(extra_path)
+        merged,combined,added,skipped=append_axes(d,axes,extra_doc,extra_axes,[a.handle for a in extra_axes])
+        assert len(added)==1 and skipped==1 and len(combined)==2
+        assert combined[0].handle==axes[0].handle and not merged.audit().errors
         gui_ok=False
         if gui:
             import tkinter as tk
@@ -154,6 +171,65 @@ def run(gui=False,require_frozen=False):
                 # Comprobar también el acceso anticipado antes de terminar la introducción.
                 preview=Splash(root,lambda:delivered.append(True));preview.skip.invoke();root.update()
                 assert preview.done and len(delivered)==2 and preview.job is None
+                # Guardado real desde la interfaz, reapertura y adición con selección visual.
+                import time
+                from unittest.mock import patch
+                from importar_ejes import ImportAxesDialog
+                def wait_job():
+                    deadline=time.monotonic()+25
+                    while app.busy and time.monotonic()<deadline:
+                        root.update();time.sleep(.02)
+                    root.update()
+                    assert not app.busy,'La operación de proyecto no terminó a tiempo'
+                app.install_project(open_project(project_path),project_path);root.update()
+                assert not app.has_unsaved_changes()
+                app.axes[0].name='Eje persistente';app.axes[0].pk0=123.456;app.axes[0].reverse()
+                app.drawing_scale.set('1:1000');app.transition_short.set('4,2');app.centers.set(True)
+                app.calculate(fit_view=False)
+                key='='.join(app.result.locations[0]['labels']);app.offsets[key]=(91.25,187.75)
+                app.origin=(84.5,235.25);app.scale=2.125
+                app.tree.selection_set(app.axes[0].handle);app.draw();root.update()
+                signature=state_key(app.axes,app.project_state())
+                app.save_project_file(project_path);wait_job()
+                assert not app.has_unsaved_changes()
+                app.axes[0].name='Cambio sin guardar'
+                assert app.has_unsaved_changes()
+                app.open_project_file(project_path);wait_job()
+                assert state_key(app.axes,app.project_state())==signature and not app.has_unsaved_changes()
+                assert app.offsets[key]==(91.25,187.75)
+                # Cancelar y descartar cambios no sustituyen silenciosamente el trabajo.
+                app.centers.set(False);actions=[]
+                with patch('interfaz.messagebox.askyesnocancel',return_value=None):
+                    app.continue_after_save(lambda:actions.append('continue'))
+                assert not actions
+                with patch('interfaz.messagebox.askyesnocancel',return_value=False):
+                    app.continue_after_save(lambda:actions.append('continue'))
+                assert actions==['continue']
+                with patch('interfaz.messagebox.askyesnocancel',return_value=True):
+                    app.continue_after_save(lambda:actions.append('saved'))
+                wait_job();assert actions==['continue','saved'] and not app.has_unsaved_changes()
+                selector=ImportAxesDialog(root,app.axes,extra_axes);root.update()
+                assert len(selector.chosen)==1 and len(selector.duplicates)==1
+                selector.choose_all(False);assert not selector.chosen
+                selector.choose_all(True);assert len(selector.chosen)==1
+                selector.tree.selection_set(next(iter(selector.duplicates)));selector.toggle()
+                assert len(selector.chosen)==1
+                selector.accept();handles=selector.result;assert len(handles)==1
+                cancel=ImportAxesDialog(root,app.axes,extra_axes);cancel.cancel();assert cancel.result==[]
+                before=[(a.handle,a.name,a.pk0) for a in app.axes];camera=(app.origin,app.scale);offsets=dict(app.offsets)
+                app.append_loaded_axes(extra_doc,extra_axes,extra_warnings,handles,extra_path);wait_job()
+                assert [(a.handle,a.name,a.pk0) for a in app.axes[:1]]==before
+                assert len(app.axes)==2 and camera==(app.origin,app.scale) and offsets==app.offsets
+                assert app.has_unsaved_changes()
+                app.save_project_file(project_path);wait_job()
+                app.open_project_file(project_path);wait_job()
+                assert len(app.axes)==2 and app.axes[0].name=='Eje persistente' and not app.has_unsaved_changes()
+                # Un proyecto dañado no debe sustituir los ejes cargados.
+                invalid=temp/'invalido.replantea.json';invalid.write_text('{}',encoding='utf-8')
+                before=state_key(app.axes,app.project_state())
+                with patch('interfaz.messagebox.showerror') as error:
+                    app.open_project_file(invalid);wait_job();assert error.called
+                assert state_key(app.axes,app.project_state())==before
                 from PIL import ImageGrab
                 root.geometry(f'{min(1380,root.winfo_screenwidth()-30)}x{min(850,root.winfo_screenheight()-80)}+10+10')
                 root.update()
@@ -163,4 +239,4 @@ def run(gui=False,require_frozen=False):
                     assert ctypes.windll.shell32.ExtractIconExW(sys.executable,-1,None,None,0)>0
                 gui_ok=True
             finally:root.destroy()
-        return dict(frozen=bool(getattr(sys,'frozen',False)),dxf_reader='ok',dwg_reader='ok',export='ok',gui=gui_ok,axis_order='ok',drag_reorder='ok' if gui_ok else 'not_run',direction_arrow='ok' if gui_ok else 'not_run',transition_marks='ok',scale_profiles='ok',radial_dimensions='ok',roundabouts='ok',roundabout_controls='ok' if gui_ok else 'not_run',coordinate_tables='ok',layer_colors='ok',vertex_distances='ok',pk_alignment='ok',startup_animation='ok' if gui_ok else 'not_run',issues_panel='ok' if gui_ok else 'not_run',app_icon='ok' if gui_ok else 'not_run',center_mtext='ok',angular_dimensions='ok',tangent_multileaders='ok',ezdxf=ezdxf.__version__,summary=summary)
+        return dict(frozen=bool(getattr(sys,'frozen',False)),dxf_reader='ok',dwg_reader='ok',export='ok',gui=gui_ok,axis_order='ok',drag_reorder='ok' if gui_ok else 'not_run',direction_arrow='ok' if gui_ok else 'not_run',transition_marks='ok',scale_profiles='ok',radial_dimensions='ok',roundabouts='ok',roundabout_controls='ok' if gui_ok else 'not_run',coordinate_tables='ok',layer_colors='ok',vertex_distances='ok',pk_alignment='ok',startup_animation='ok' if gui_ok else 'not_run',issues_panel='ok' if gui_ok else 'not_run',app_icon='ok' if gui_ok else 'not_run',center_mtext='ok',angular_dimensions='ok',tangent_multileaders='ok',project_save_open='ok',append_axes='ok',project_gui='ok' if gui_ok else 'not_run',import_selection='ok' if gui_ok else 'not_run',ezdxf=ezdxf.__version__,summary=summary)
