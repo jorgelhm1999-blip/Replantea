@@ -4,11 +4,13 @@ from tkinter import ttk,filedialog,messagebox
 from pathlib import Path
 import math,threading,queue,traceback,json
 from motor import load,Result,export,label_layout,dist,profile_for,PROFILES,move_axes,place_axes,direction_marker
+from proyecto import save_project as write_project,open_project as read_project,state_key,append_axes,remap_offsets
 
 class App:
     def __init__(self,root):
-        self.root=root;root.title('Replantea 0.8.1');root.geometry('1380x850')
+        self.root=root;root.title('Replantea 0.9.0');root.geometry('1380x850')
         self.doc=None;self.axes=[];self.warnings=[];self.result=None;self.offsets={};self.scale=1;self.origin=(0,0);self.queue=queue.Queue();self.busy=False
+        self.project_path=None;self.saved_state=None;self.sources=[];self.caption_ticks=0;self.closing=False
         self.status=tk.StringVar(value='Abra un DWG o DXF. No se modificará el archivo original.')
         self.drawing_scale=tk.StringVar(value='1:2000');self.profile=profile_for('1:2000');self.centers=tk.BooleanVar(value=False)
         self.transition_short=tk.StringVar(value='3.5');self.transition_long=tk.StringVar(value='32.646')
@@ -31,8 +33,15 @@ class App:
         tk.Label(header,text='Replanteo de ejes',bg='#10283e',fg='#8eb6cb',font=('Segoe UI',10),padx=18).pack(side='left')
         self.brand_icon=ImageTk.PhotoImage(icon_image(46),master=root)
         tk.Label(header,image=self.brand_icon,bg='#10283e').pack(side='right')
+        files=ttk.Frame(root,padding=(12,8,12,0));files.pack(fill='x')
+        ttk.Button(files,text='Abrir proyecto',command=self.open_project).pack(side='left')
+        ttk.Button(files,text='Guardar proyecto',command=self.save_project).pack(side='left',padx=5)
+        ttk.Button(files,text='Guardar como…',command=lambda:self.save_project(choose=True)).pack(side='left')
+        ttk.Button(files,text='Añadir ejes desde DWG / DXF',command=self.add_axes).pack(side='left',padx=10)
+        self.project_caption=tk.StringVar(value='Sin proyecto guardado')
+        ttk.Label(files,textvariable=self.project_caption).pack(side='right',padx=5)
         top=ttk.Frame(root,padding=(12,12));top.pack(fill='x')
-        ttk.Button(top,text='Abrir DWG / DXF',style='Accent.TButton',command=self.open).pack(side='left')
+        ttk.Button(top,text='Nuevo desde DWG / DXF',style='Accent.TButton',command=self.open).pack(side='left')
         ttk.Label(top,text='  Escala de salida ').pack(side='left')
         self.scale_combo=ttk.Combobox(top,textvariable=self.drawing_scale,values=list(PROFILES),state='readonly',width=9)
         self.scale_combo.pack(side='left');self.scale_combo.bind('<<ComboboxSelected>>',self.change_profile)
@@ -85,6 +94,124 @@ class App:
         self.issues_panel.grid(row=len(children),column=0,sticky='ew',pady=(0,8));self.issues_panel.grid_remove()
         ttk.Label(root,textvariable=self.status,padding=(12,7)).pack(side='bottom',fill='x',before=pan)
         self.active=None;self.last=(0,0);self.text_items={};root.after(100,self.poll)
+        root.bind('<Control-s>',lambda event:self.save_project())
+        root.bind('<Control-Shift-S>',lambda event:self.save_project(choose=True))
+        root.bind('<Control-o>',lambda event:self.open_project())
+        root.bind('<Control-i>',lambda event:self.add_axes())
+        root.protocol('WM_DELETE_WINDOW',self.close)
+
+    def project_state(self):
+        return dict(scale=self.drawing_scale.get(),show_centers=self.centers.get(),
+                    transition_short=float(self.transition_short.get().replace(',','.')),
+                    transition_long=float(self.transition_long.get().replace(',','.')),
+                    view_scale=self.scale,view_origin=self.origin,
+                    label_overrides=dict(self.offsets),highlighted_axes=list(self.tree.selection()),
+                    sources=list(self.sources),show_issues=self.issues_visible)
+
+    def has_unsaved_changes(self):
+        if not self.axes:return False
+        try:return self.saved_state!=state_key(self.axes,self.project_state())
+        except (ValueError,TypeError):return True
+
+    def update_project_caption(self):
+        changed=self.has_unsaved_changes()
+        name=self.project_path.name if self.project_path else 'Sin proyecto guardado'
+        self.project_caption.set(name+(' · cambios sin guardar' if changed else ''))
+        self.root.title('Replantea 0.9.0 · '+name+(' *' if changed else ''))
+
+    def continue_after_save(self,action):
+        if self.busy:return
+        if not self.has_unsaved_changes():action();return
+        answer=messagebox.askyesnocancel('Guardar proyecto','Hay cambios sin guardar. ¿Desea guardar el proyecto antes de continuar?',parent=self.root)
+        if answer is None:return
+        if answer:self.save_project(after=action)
+        else:action()
+
+    def close(self):
+        def finish():self.closing=True;self.root.destroy()
+        self.continue_after_save(finish)
+
+    def save_project(self,choose=False,after=None):
+        if self.busy:return 'break'
+        if self.doc is None or not self.axes:
+            messagebox.showinfo('Guardar proyecto','Abra un DWG/DXF o un proyecto primero.');return 'break'
+        path=self.project_path
+        if choose or path is None:
+            value=filedialog.asksaveasfilename(title='Guardar proyecto Replantea',defaultextension='.replantea.json',
+                    initialfile=path.name if path else 'Proyecto.replantea.json',
+                    filetypes=[('Proyecto Replantea','*.replantea.json')])
+            if not value:return 'break'
+            path=Path(value)
+        self.save_project_file(path,after)
+        return 'break'
+
+    def save_project_file(self,path,after=None):
+        if self.busy:return
+        try:
+            state=self.project_state();signature=state_key(self.axes,state)
+        except (ValueError,TypeError) as error:
+            messagebox.showerror('Guardar proyecto','Revise los valores de configuración.\n'+str(error));return
+        def done(value):
+            self.project_path=Path(value);self.saved_state=signature
+            self.status.set('Proyecto guardado: '+str(value));self.update_project_caption()
+            if after:after()
+        self.run(lambda:write_project(path,self.doc,self.axes,self.warnings,state),done)
+
+    def open_project(self):
+        if self.busy:return 'break'
+        path=filedialog.askopenfilename(title='Abrir proyecto Replantea',filetypes=[('Proyecto Replantea','*.replantea.json'),('JSON','*.json')])
+        if path:self.continue_after_save(lambda:self.open_project_file(path))
+        return 'break'
+
+    def open_project_file(self,path):
+        self.run(lambda:read_project(path),lambda value:self.install_project(value,path))
+
+    def install_project(self,value,path):
+        doc,axes,warnings,state=value
+        self.doc,self.axes,self.warnings=doc,axes,warnings
+        self.result=None;self.offsets={};self.project_path=Path(path);self.sources=list(state.get('sources',[]))
+        self.drawing_scale.set(state['scale']);self.centers.set(state['show_centers'])
+        self.transition_short.set(str(state['transition_short']));self.transition_long.set(str(state['transition_long']))
+        self.profile=profile_for(state['scale']);self.export_scale=state['scale'];self.update_profile_note()
+        self.clear_row_drag();self.refresh();self.tree.selection_set(state.get('highlighted_axes',[]))
+        if any(a.selected for a in axes):self.calculate(fit_view=False)
+        else:
+            self.log.delete('1.0','end');self.log.insert('end','\n'.join(warnings))
+        self.offsets={key:tuple(p) for key,p in state['label_overrides'].items()}
+        self.scale=state['view_scale'];self.origin=tuple(state['view_origin'])
+        if self.issues_visible!=state.get('show_issues',False):self.toggle_issues()
+        self.draw();self.saved_state=state_key(self.axes,self.project_state());self.update_project_caption()
+        self.status.set(f'Proyecto abierto: {self.project_path.name} · {len(axes)} ejes')
+
+    def add_axes(self):
+        if self.busy:return 'break'
+        if self.doc is None:
+            messagebox.showinfo('Añadir ejes','Abra primero un dibujo o un proyecto.');return 'break'
+        path=filedialog.askopenfilename(title='Añadir ejes desde otro dibujo',filetypes=[('Ejes CAD','*.dwg *.dxf')])
+        if not path:return 'break'
+        def loaded(value):
+            from importar_ejes import ImportAxesDialog
+            doc,axes,warnings=value
+            handles=ImportAxesDialog(self.root,self.axes,axes).show()
+            if handles:self.append_loaded_axes(doc,axes,warnings,handles,path)
+            else:self.status.set('Incorporación cancelada. El proyecto conserva sus ejes.')
+        self.run(lambda:load(path),loaded)
+        return 'break'
+
+    def append_loaded_axes(self,doc,axes,warnings,handles,path):
+        if self.busy:return
+        def done(value):
+            merged,combined,added,skipped=value
+            if not added:
+                self.status.set('No se han añadido ejes: la selección ya estaba cargada.');return
+            self.doc,self.axes=merged,combined
+            self.warnings.extend(w for w in warnings if w not in self.warnings)
+            self.sources.append(str(path));self.refresh()
+            if any(a.selected for a in self.axes):self.calculate(fit_view=False,preserve_labels=True)
+            else:self.result=None;self.draw()
+            self.update_project_caption()
+            self.status.set(f'{len(added)} ejes añadidos al final · {skipped} duplicados omitidos · orden anterior conservado')
+        self.run(lambda:append_axes(self.doc,self.axes,doc,axes,handles),done)
     def toggle_issues(self):
         self.issues_visible=not self.issues_visible
         if self.issues_visible:self.issues_panel.grid()
@@ -103,14 +230,19 @@ class App:
             if err:self.status.set('No se ha completado la operación.');messagebox.showerror('Replantea',err)
             else:callback(val)
         except queue.Empty:pass
+        if self.closing:return
+        self.caption_ticks+=1
+        if self.caption_ticks%10==0:self.update_project_caption()
         self.root.after(100,self.poll)
     def open(self):
         if self.busy:return
         p=filedialog.askopenfilename(filetypes=[('Ejes CAD','*.dwg *.dxf')])
         if not p:return
         def done(val):
-            self.doc,self.axes,self.warnings=val;self.result=None;self.offsets={};self.refresh();self.calculate();self.fit()
-        self.run(lambda:load(p),done)
+            self.doc,self.axes,self.warnings=val;self.result=None;self.offsets={}
+            self.project_path=None;self.saved_state=None;self.sources=[str(p)]
+            self.clear_row_drag();self.refresh();self.tree.selection_set([]);self.calculate();self.fit();self.update_project_caption()
+        self.continue_after_save(lambda:self.run(lambda:load(p),done))
     def update_profile_note(self):
         p=profile_for(self.drawing_scale.get())
         self.profile_note.set(f"Vértices ARIAL: {p['vertex_height']:g} m · PK / RECTA / R ARIAL: {p['pk_height']:g} m · PK cada 100 m · Marcas cada {p['tick_interval']:g} m, longitud total 3 m")
@@ -188,6 +320,7 @@ class App:
         if col not in ('#3','#4'):return
         box=self.tree.bbox(row,col);entry=ttk.Entry(self.tree);entry.place(x=box[0],y=box[1],width=box[2],height=box[3]);entry.insert(0,a.name if col=='#3' else str(a.pk0));entry.select_range(0,'end');entry.focus_set()
         def accept(event=None):
+            if self.busy:return
             try:
                 value=entry.get().strip()
                 if col=='#3':
@@ -214,12 +347,14 @@ class App:
         if not handles:return
         for handle in handles:self.axis(handle).roundabout=bool(value)
         self.refresh();self.calculate(fit_view=False)
-    def calculate(self,fit_view=True):
+    def calculate(self,fit_view=True,preserve_labels=False):
         if self.busy or not self.axes:return
         try:
             if not any(a.selected for a in self.axes):raise ValueError('Seleccione al menos un eje.')
             self.profile=profile_for(self.drawing_scale.get());self.export_scale=self.drawing_scale.get()
-            self.result=Result(self.axes,self.warnings);self.offsets={}
+            previous=self.result;overrides=self.offsets
+            self.result=Result(self.axes,self.warnings)
+            self.offsets=remap_offsets(previous,self.result,overrides) if preserve_labels else {}
             self.log.delete('1.0','end');self.log.insert('end','Numeración según orden de filas y sentido de cada eje. Los puntos compartidos conservan el primer número asignado. PK independiente por entidad. No se unen ejes ni se cierran bucles.\n\n'+'\n'.join(self.result.warnings))
             self.status.set(f'{len(self.result.axes)} ejes · {len(self.result.curves)} curvas · {len(self.result.rows)} coordenadas · {len(self.result.warnings)} incidencias · Escala {self.export_scale}')
             if fit_view:self.fit()
@@ -265,6 +400,7 @@ class App:
         for item in reversed(self.canvas.find_overlapping(e.x-3,e.y-3,e.x+3,e.y+3)):
             if item in self.text_items:self.active=self.text_items[item];break
     def drag(self,e):
+        if self.busy:return
         if self.active:self.offsets[self.active]=self.world(e.x,e.y)
         else:
             dx=e.x-self.last[0];dy=e.y-self.last[1];self.origin=(self.origin[0]-dx/self.scale,self.origin[1]+dy/self.scale)
