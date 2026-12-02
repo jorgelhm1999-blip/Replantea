@@ -19,7 +19,7 @@ class Splash:
         self.window.bind('<Escape>',lambda e:self.finish())
         self.window.protocol('WM_DELETE_WINDOW',self.close)
         self.skip=tk.Button(self.window,text='Abrir ahora  →',command=self.finish,bg='#10283e',fg='#b9e8ee',activebackground='#176076',activeforeground='white',relief='flat',borderwidth=0,font=('Segoe UI',9),cursor='hand2',padx=12,pady=5)
-        self.skip.place(relx=1,rely=1,anchor='se',x=-14,y=-12)
+        self.skip.place(relx=0,rely=1,anchor='sw',x=14,y=-12)
         self.window.deiconify();self.window.lift();self.job=self.root.after(20,self.tick)
     def tick(self):
         self.cancel_job()
