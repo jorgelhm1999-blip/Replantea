@@ -170,9 +170,10 @@ def calculation_axes(axes,warnings):
     result=[]
     for axis in axes:
         if not axis.selected:continue
-        current=replace(axis,segments=list(axis.segments))
-        if not current.roundabout:
-            current.segments=merged_segments(current.segments)
+        current=axis
+        if not axis.roundabout:
+            segments=merged_segments(axis.segments)
+            if len(segments)!=len(axis.segments):current=replace(axis,segments=segments)
         # Entidades ARC separadas también pueden constituir una única curva.
         previous=result[-1] if result else None
         if (previous and not previous.roundabout and not current.roundabout
