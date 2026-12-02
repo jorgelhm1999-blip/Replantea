@@ -31,6 +31,22 @@ def state(axes):
 
 
 class ProjectTests(unittest.TestCase):
+    def test_legacy_replantea_project_keeps_geometry_order_and_hidden_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            doc, axes, notes = drawing(tmp/'in.dxf')
+            axes.reverse();axes[0].reverse();axes[0].name='Eje guardado'
+            settings = state(axes)
+            legacy = save_project(tmp/'antiguo.replantea.json',doc,axes,notes,settings)
+            data = json.loads(legacy.read_text())
+            data['format']='ReplanteaProject';data['app_version']='0.9.2'
+            legacy.write_text(json.dumps(data))
+            restored, recovered, warnings, view = open_project(legacy)
+            self.assertEqual(state_key(recovered,view),state_key(axes,settings))
+            saved=save_project(tmp/'nuevo.peka.json',restored,recovered,warnings,view)
+            self.assertEqual(json.loads(saved.read_text())['format'],'PekaProject')
+            self.assertEqual(state_key(open_project(saved)[1],open_project(saved)[3]),state_key(axes,settings))
+
     def test_thirty_reordered_axes_keep_configuration_and_numbering_after_append(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -46,7 +62,7 @@ class ProjectTests(unittest.TestCase):
                 if index%3 == 0:axis.reverse()
             expected = [axis_record(a) for a in axes]
             before = Result(axes, [])
-            path = save_project(tmp/'p.replantea.json', doc, axes, notes, state(axes))
+            path = save_project(tmp/'p.peka.json', doc, axes, notes, state(axes))
             restored, recovered, _, _ = open_project(path)
             other, incoming, _ = drawing(tmp/'extras.dxf', 5000)
             merged, combined, added, _ = append_axes(restored, recovered, other, incoming, [a.handle for a in incoming])
@@ -69,7 +85,7 @@ class ProjectTests(unittest.TestCase):
             axes[1].roundabout = True
             settings = state(axes)
             signature = state_key(axes, settings)
-            path = save_project(tmp/'avance.replantea.json', doc, axes, warnings, settings)
+            path = save_project(tmp/'avance.peka.json', doc, axes, warnings, settings)
             (tmp/'origen.dxf').unlink()
             restored, recovered, notes, view = open_project(path)
             self.assertEqual(state_key(recovered, view), signature)
@@ -87,14 +103,14 @@ class ProjectTests(unittest.TestCase):
             doc, axes, notes = drawing(tmp/'in.dxf')
             for axis in axes:
                 axis.selected = False
-            path = save_project(tmp/'p.replantea.json', doc, axes, notes, state(axes))
+            path = save_project(tmp/'p.peka.json', doc, axes, notes, state(axes))
             self.assertTrue(all(not a.selected for a in open_project(path)[1]))
 
     def test_failed_replace_leaves_previous_project_intact_and_cleans_temp(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             doc, axes, notes = drawing(tmp/'in.dxf')
-            path = save_project(tmp/'p.replantea.json', doc, axes, notes, state(axes))
+            path = save_project(tmp/'p.peka.json', doc, axes, notes, state(axes))
             before = path.read_bytes()
             axes[0].name = 'Cambios'
             with patch('proyecto.os.replace', side_effect=OSError('Disco no disponible')):
@@ -107,7 +123,7 @@ class ProjectTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             doc, axes, notes = drawing(tmp/'in.dxf')
-            path = save_project(tmp/'p.replantea.json', doc, axes, notes, state(axes))
+            path = save_project(tmp/'p.peka.json', doc, axes, notes, state(axes))
             before = path.read_bytes()
             for key, value in [('scale', '1:999'), ('view_scale', 0), ('transition_long', -1),
                                ('view_origin', [float('nan'), 0]), ('show_centers', 'Sí')]:
@@ -121,7 +137,7 @@ class ProjectTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             doc, axes, notes = drawing(tmp/'in.dxf')
-            path = save_project(tmp/'p.replantea.json', doc, axes, notes, state(axes))
+            path = save_project(tmp/'p.peka.json', doc, axes, notes, state(axes))
             baseline = json.loads(path.read_text())
             variants = []
             future = copy.deepcopy(baseline);future['schema_version'] = 999;variants.append(future)
@@ -158,7 +174,7 @@ class AppendTests(unittest.TestCase):
             self.assertEqual(len(list(target.modelspace().query('TEXT'))), 1)
             self.assertFalse(target.audit().errors)
             self.assertEqual(geometry_key(combined[-1]), geometry_key(incoming[0]))
-            path = save_project(tmp/'p.replantea.json', target, combined, notes, state(combined))
+            path = save_project(tmp/'p.peka.json', target, combined, notes, state(combined))
             restored, recovered, _, _ = open_project(path)
             self.assertEqual([axis_record(a) for a in recovered], json.loads(json.dumps([axis_record(a) for a in combined])))
             output, _ = export(restored, Result(recovered, []), tmp/'out')

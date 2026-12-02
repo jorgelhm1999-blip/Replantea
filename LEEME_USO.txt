@@ -1,7 +1,7 @@
-REPLANTEA 0.9.2 — WINDOWS x64
+PEKA 0.9.3 — WINDOWS x64
 
-El paquete generado por GitHub Actions contiene Replantea.exe.
-Descomprima la descarga completa en una carpeta local y abra Replantea.exe.
+El paquete generado por GitHub Actions contiene Peka.exe.
+Descomprima la descarga completa en una carpeta local y abra Peka.exe.
 No necesita instalar Python, AutoCAD ni ODA File Converter.
 No necesita conexión a Internet para procesar sus archivos.
 
@@ -13,7 +13,7 @@ o arrastre una fila hasta la posición deseada. La línea naranja indica dónde 
 También puede arrastrar un conjunto de filas previamente seleccionadas.
 La numeración sigue ese orden y el sentido de cada eje. Los vértices compartidos
 conservan el primer número. Cambiar el orden renumera y reinicia las etiquetas movidas.
-Seleccione la escala de salida 1:1000 o 1:2000 antes de exportar.
+La escala no se muestra en la interfaz; por defecto se aplica 1:2000.
 
 GLORIETAS
 Seleccione los ejes que pertenecen a una glorieta y pulse Marcar glorieta.
@@ -76,14 +76,14 @@ Las cotas Z y bases topográficas BR no se inventan ni se generan.
 Las coordenadas del cuadro CAD se muestran a tres decimales; los CSV conservan más precisión.
 
 Si hubiera un fallo de inicio, el registro está en:
-%LOCALAPPDATA%\Replantea\replantea.log
+%LOCALAPPDATA%\Peka\peka.log
 
 INICIO E INTERFAZ
 Introducción de 12,5 s al arrancar; Abrir ahora o Escape permiten saltarla.
 Incidencias ocultas por defecto; Mostrar incidencias despliega el panel.
 Icono propio: eje bajo una lupa, en la ventana, ejecutable y cabecera.
 
-FORMATO 0.9.2 (PREVALECE SOBRE LOS CRITERIOS ANTERIORES)
+FORMATO 0.9.3 (PREVALECE SOBRE LOS CRITERIOS ANTERIORES)
 Colores Por capa. Auxiliares y textos generales negros RGB 0,0,0.
 V/TE/TS/C: textoM ARIAL 1,75; ancho definido 1,75; espaciado exacto 2,9167.
 Fondo blanco con factor 1,0001. Identificadores azules; textos radiales negros.
@@ -91,7 +91,7 @@ Distancias directas en planta entre V consecutivos de cada eje, sin saltar a otr
 03_RVI_REP_DIST_VERTICES_TXT: RGB 0,187,250, ARIAL 1,5, espaciado 2,5, sin fondo.
 RP_PK: marcas ordinarias y todos los textos PK. Texto ordinario alineado con su marca.
 
-VÉRTICES DE REPLANTEO (0.9.2)
+VÉRTICES DE REPLANTEO (0.9.3)
 Son V el inicio y el final de cada eje y los PI de curvas.
 Las tangencias TE/TS intermedias, los quiebros interiores de rectas y los cruces no generan V.
 Si un extremo coincide con TE/TS conserva también su identificación V por ser extremo.
@@ -99,8 +99,8 @@ Los extremos coincidentes comparten número. Un eje cerrado conserva ambos PK en
 Las glorietas marcadas siguen sin generar V.
 El criterio se aplica al visor, las tablas, los CSV y las distancias entre V.
 
-GUARDAR Y REABRIR PROYECTOS (0.9.2)
-Guardar proyecto (Ctrl+S): crea un único archivo .replantea.json con geometría y progreso.
+GUARDAR Y REABRIR PROYECTOS (0.9.3)
+Guardar proyecto (Ctrl+S): crea un único archivo .peka.json con geometría y progreso.
 Guardar como… (Ctrl+Mayús+S): guardar una copia con otro nombre.
 Abrir proyecto (Ctrl+O): recupera orden, nombres, sentido, PK, ejes activos,
 glorietas, escala, brazos, centros visibles, encuadre y etiquetas movidas.
@@ -117,9 +117,14 @@ Solo se importan las entidades elegidas. No se reemplazan ejes existentes.
 Ambos dibujos deben usar las mismas unidades y el mismo sistema de coordenadas.
 No se aplica transformación ni escala automática.
 
-CURVAS UNIFICADAS Y NÚMEROS COMUNES (0.9.2)
-Arcos consecutivos de igual circunferencia, sentido y continuidad se replantean como una sola curva.
+CURVAS UNIFICADAS Y NÚMEROS COMUNES (0.9.3)
+Arcos consecutivos de igual circunferencia, sentido y continuidad se pekan como una sola curva.
 También se contemplan entidades ARC en ejes consecutivos con PK compatibles.
 Para V45 se generan TE45, TS45 y C45. Los originales se conservan.
 La numeración cambia: posiciones manuales de etiquetas de proyectos 0.9.0/0.9.1 se reinician con aviso.
 Se conservan orden, nombres, sentidos, PK y configuración del proyecto.
+
+PEKA 0.9.3
+Se ocultan los controles de escala y brazos; valores predeterminados 1:2000, 3.5 y 32.646 m.
+Se conserva la configuración de los proyectos que ya estaban guardados.
+Peka abre los proyectos antiguos .replantea.json; los nuevos se guardan como .peka.json.

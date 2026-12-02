@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""REPLANTEA · Prototipo independiente de la animación de inicio.
+"""PEKA · Prototipo independiente de la animación de inicio.
 
 Abrir con Python 3.10 o posterior. No requiere instalar paquetes: usa Tkinter.
 Si Pillow está instalado, activa automáticamente el renderizado con resplandor.
 
 Espacio / R: repetir.   F11: pantalla completa.   Escape: salir.
-La imagen final se mantiene en pantalla. No abre ni modifica Replantea.
+La imagen final se mantiene en pantalla. No abre ni modifica Peka.
 
 Opciones: --duracion 12.5 --ancho 1200 --alto 720 --bucle --sin-pillow
 Captura opcional con Pillow: --captura fotograma.png --tiempo 10.5
@@ -368,7 +368,7 @@ class Intro:
         brand = smooth((t - 9.55) / 1.1)
         factor = min(width / 1200, height / 720)
         if brand:
-            scene.text((width * .5, height * .82), 'REPLANTEA', 42 * factor, tint(WHITE, brand), bold=True, spacing=4 * factor)
+            scene.text((width * .5, height * .82), 'PEKA', 42 * factor, tint(WHITE, brand), bold=True, spacing=4 * factor)
             scene.line((width * .5 - 38 * factor, height * .868, width * .5 + 38 * factor, height * .868), tint(CYAN, brand * .85), 1.5, .7)
             scene.text((width * .5, height * .903), 'Replanteo de ejes', 13 * factor, tint((122, 163, 184), brand))
         # Indicaciones del prototipo, fuera de la composición del logotipo.
@@ -543,7 +543,7 @@ class TkRenderer:
 def play(args):
     import tkinter as tk
     root = tk.Tk()
-    root.title('Replantea · Vista previa de inicio')
+    root.title('Peka · Vista previa de inicio')
     width = min(args.ancho, root.winfo_screenwidth() - 80)
     height = min(args.alto, root.winfo_screenheight() - 100)
     root.geometry(f'{width}x{height}+{max(0,(root.winfo_screenwidth()-width)//2)}+{max(0,(root.winfo_screenheight()-height)//2)}')
@@ -596,7 +596,7 @@ def play(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Vista previa independiente de la animación de inicio de Replantea.')
+    parser = argparse.ArgumentParser(description='Vista previa independiente de la animación de inicio de Peka.')
     parser.add_argument('--duracion', type=float, default=DURATION)
     parser.add_argument('--ancho', type=int, default=1200)
     parser.add_argument('--alto', type=int, default=720)

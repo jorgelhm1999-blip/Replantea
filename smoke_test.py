@@ -10,7 +10,7 @@ def run(gui=False,require_frozen=False):
         for module in (motor,proyecto,anotaciones,formato_cad):
             assert Path(module.__file__).suffix.lower() in ('.pyd','.so'), 'El núcleo no es nativo'
     if require_frozen and not getattr(sys,'frozen',False):raise RuntimeError('La prueba debe ejecutarse dentro del .exe compilado.')
-    with tempfile.TemporaryDirectory(prefix='replantea_test_') as temp:
+    with tempfile.TemporaryDirectory(prefix='peka_test_') as temp:
         temp=Path(temp);doc=ezdxf.new('R2010');doc.units=6
         doc.modelspace().add_lwpolyline([(100,200,0),(110,200,math.tan(math.pi/8)),(120,210,0)],format='xyb')
         source=temp/'prueba.dxf';doc.saveas(source)
@@ -77,7 +77,7 @@ def run(gui=False,require_frozen=False):
         axes[0].roundabout=False
         primary=axes[0]
         from proyecto import save_project,open_project,append_axes,state_key
-        project_path=temp/'portatil.replantea.json'
+        project_path=temp/'portatil.peka.json'
         project_view=dict(scale='1:2000',show_centers=False,transition_short=3.5,transition_long=32.646,
                           view_scale=1.,view_origin=(0.,0.),label_overrides={},highlighted_axes=[],sources=['origen.dwg'],show_issues=False)
         save_project(project_path,d,axes,w,project_view)
@@ -108,7 +108,10 @@ def run(gui=False,require_frozen=False):
             from interfaz import App
             root=tk.Tk()
             try:
-                root.withdraw();app=App(root);app.doc=d;app.axes=axes;app.warnings=w;app.refresh();app.calculate();root.update_idletasks();root.update()
+                root.withdraw();app=App(root)
+                assert not hasattr(app,'scale_combo')
+                assert app.drawing_scale.get()=='1:2000' and app.transition_short.get()=='3.5' and app.transition_long.get()=='32.646'
+                app.doc=d;app.axes=axes;app.warnings=w;app.refresh();app.calculate();root.update_idletasks();root.update()
                 assert app.result is not None and len(app.result.curves)==1
                 assert app.canvas.find_all()
                 other=Axis('ui-second','B','0',[Segment((140,200),(180,200))])
@@ -172,7 +175,7 @@ def run(gui=False,require_frozen=False):
                 app.toggle_issues();root.update()
                 assert not app.issues_visible and not app.issues_panel.winfo_ismapped()
                 assert app.log.get('1.0','end')==saved_log
-                assert root._replantea_icons and app.brand_icon
+                assert root._peka_icons and app.brand_icon
                 from splash import Splash
                 delivered=[]
                 preview=Splash(root,lambda:delivered.append(True))
@@ -238,7 +241,7 @@ def run(gui=False,require_frozen=False):
                 app.open_project_file(project_path);wait_job()
                 assert len(app.axes)==2 and app.axes[0].name=='Eje persistente' and not app.has_unsaved_changes()
                 # Un proyecto dañado no debe sustituir los ejes cargados.
-                invalid=temp/'invalido.replantea.json';invalid.write_text('{}',encoding='utf-8')
+                invalid=temp/'invalido.peka.json';invalid.write_text('{}',encoding='utf-8')
                 before=state_key(app.axes,app.project_state())
                 with patch('interfaz.messagebox.showerror') as error:
                     app.open_project_file(invalid);wait_job();assert error.called
