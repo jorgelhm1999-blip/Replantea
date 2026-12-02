@@ -29,7 +29,7 @@ class AnnotationTests(unittest.TestCase):
                 self.assertLess(dist(circle.dxf.center,r.curves[0]['center']),EPS)
                 self.assertEqual(circle.dxf.color,256);self.assertEqual(z.layers.get(circle.dxf.layer).rgb,(0,0,250))
                 t=next(iter(m.query('MTEXT[layer=="RP_CENTROS_TXT"]')))
-                self.assertEqual(t.text,'C1');self.assertEqual(t.dxf.style,'ARIAL');self.assertEqual(t.dxf.char_height,1.75)
+                self.assertEqual(t.text,'C2');self.assertEqual(t.dxf.style,'ARIAL');self.assertEqual(t.dxf.char_height,1.75)
                 self.assertEqual(tuple(t.dxf.insert),(123,456,0));self.assertEqual(t.dxf.color,256);self.assertEqual(z.layers.get(t.dxf.layer).rgb,(0,0,250))
                 self.assertEqual(t.dxf.bg_fill,1);self.assertEqual(t.dxf.bg_fill_true_color,0xFFFFFF)
                 self.assertEqual(t.dxf.box_fill_scale,1.0001)

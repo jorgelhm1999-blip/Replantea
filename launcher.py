@@ -1,7 +1,7 @@
 """Punto de entrada para Replantea.exe y su comprobación integrada."""
 from pathlib import Path
 import argparse,json,logging,os,sys,traceback
-VERSION='0.9.1'
+VERSION='0.9.2'
 
 def main():
     parser=argparse.ArgumentParser()
