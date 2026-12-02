@@ -8,7 +8,7 @@ from proyecto import save_project as write_project,open_project as read_project,
 
 class App:
     def __init__(self,root):
-        self.root=root;root.title('Peka 0.9.3');root.geometry('1380x850')
+        self.root=root;root.title('Peka 0.9.4');root.geometry('1380x850')
         self.doc=None;self.axes=[];self.warnings=[];self.result=None;self.offsets={};self.scale=1;self.origin=(0,0);self.queue=queue.Queue();self.busy=False
         self.project_path=None;self.saved_state=None;self.sources=[];self.caption_ticks=0;self.closing=False
         self.status=tk.StringVar(value='Abra un DWG o DXF. No se modificará el archivo original.')
@@ -108,7 +108,7 @@ class App:
         changed=self.has_unsaved_changes()
         name=self.project_path.name if self.project_path else 'Sin proyecto guardado'
         self.project_caption.set(name+(' · cambios sin guardar' if changed else ''))
-        self.root.title('Peka 0.9.3 · '+name+(' *' if changed else ''))
+        self.root.title('Peka 0.9.4 · '+name+(' *' if changed else ''))
 
     def continue_after_save(self,action):
         if self.busy:return
