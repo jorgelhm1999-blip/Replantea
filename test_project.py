@@ -212,7 +212,7 @@ class AppendTests(unittest.TestCase):
         new = Result([existing, curve], [])
         moved = remap_offsets(old, new, {'V2': (22, -15)})
         key = '='.join(next(loc for loc in new.locations if dist(loc['p'], (10, 0)) < EPS)['labels'])
-        self.assertIn('TE1', key)
+        self.assertIn('TE3', key)
         self.assertEqual(moved[key], (22, -15))
 
 

@@ -1,5 +1,5 @@
-"""Replantea 0.9.1: replanteo exacto de rectas y arcos planos; no modifica ejes."""
-from dataclasses import dataclass
+"""Replantea 0.9.2: replanteo exacto de rectas y arcos planos; no modifica ejes."""
+from dataclasses import dataclass, replace
 from pathlib import Path
 import math, json, csv, tempfile
 import ezdxf
@@ -145,10 +145,54 @@ def load(path):
     if not axes:raise ValueError('No hay rectas, arcos, círculos o polilíneas XY compatibles. Exportar alineaciones Civil a geometría CAD.')
     return doc,axes,warnings
 
+def same_curve(a,b):
+    """Una circunferencia, un sentido de giro y continuidad; no solo igual radio."""
+    if a.center is None or b.center is None:return False
+    tolerance=max(1e-5,1e-8*max(a.radius,b.radius))
+    return (dist(a.b,b.a)<=tolerance and dist(a.center,b.center)<=tolerance
+            and abs(a.radius-b.radius)<=tolerance and a.sweep*b.sweep>0
+            and dist(a.tangent(1),b.tangent(0))<=1e-7)
+
+def merged_segments(segments):
+    groups=[]
+    for segment in segments:
+        if groups and same_curve(groups[-1][-1],segment):groups[-1].append(segment)
+        else:groups.append([segment])
+    output=[]
+    for group in groups:
+        sweep=sum(s.sweep for s in group)
+        if len(group)>1 and abs(sweep)<TAU-1e-8 and dist(group[0].a,group[-1].b)>EPS:
+            output.append(Segment(group[0].a,group[-1].b,math.tan(sweep/4)))
+        else:output.extend(group)  # Una vuelta completa no tiene PI finito.
+    return output
+
+def calculation_axes(axes,warnings):
+    result=[]
+    for axis in axes:
+        if not axis.selected:continue
+        current=axis
+        if not axis.roundabout:
+            segments=merged_segments(axis.segments)
+            if len(segments)!=len(axis.segments):current=replace(axis,segments=segments)
+        # Entidades ARC separadas también pueden constituir una única curva.
+        previous=result[-1] if result else None
+        if (previous and not previous.roundabout and not current.roundabout
+                and not previous.closed and not current.closed
+                and all(s.center is not None for s in previous.segments+current.segments)
+                and same_curve(previous.segments[-1],current.segments[0])
+                and (abs(current.pk0)<EPS or abs(current.pk0-previous.pk0-previous.length)<EPS)):
+            joined=merged_segments(previous.segments+current.segments)
+            if len(joined)==1:
+                result[-1]=replace(previous,segments=joined)
+                warnings.append(f'{previous.name} + {current.name}: arcos de la misma circunferencia unificados; PK continuo desde {previous.name}. Los ejes originales se conservan en el proyecto.')
+                continue
+        result.append(current)
+    return result
+
 class Result:
     def __init__(self,axes,warnings):
-        self.axes=[a for a in axes if a.selected];self.warnings=list(warnings);self.rows=[];self.curves=[];self.locations=[];self.vertices=[]
-        self.curve_n=0;self.v_n=0;self.axis_vertices={}
+        self.warnings=list(warnings);self.axes=calculation_axes(axes,self.warnings);self.rows=[];self.curves=[];self.locations=[];self.vertices=[]
+        self.curve_n=0;self.v_n=0;self.axis_vertices={};pi_used=set()
         events={a.handle:[] for a in self.axes}
         def event(axis,station,kind,p,pk,curve=None):
             # Clasificación manual por eje; los accesos conservan sus propios V.
@@ -174,12 +218,26 @@ class Result:
             ordered=[];self.axis_vertices[axis.handle]=ordered
             for station,_,kind,p,point_pk,curve in sorted(events[axis.handle],key=lambda e:(round(e[0],8),e[1])):
                 if kind in ('V','PI'):
-                    label=self.vertex(p,axis.name,point_pk)
+                    old=next((v for v in self.vertices if dist((v['x'],v['y']),p)<EPS),None)
+                    label=self.vertex(p,axis.name,point_pk,force_new=kind=='PI' and old is not None and old['id'] in pi_used)
+                    if kind=='PI':pi_used.add(label)
                     if not ordered or ordered[-1]['id']!=label:ordered.append(dict(id=label,p=tuple(p)))
                     if kind=='PI':curve['vertex']=label
-                else:
-                    group='CENTROS DE CURVAS' if kind=='C' else 'TANGENTES'
-                    self.point(f"{kind}{curve['id']}",p,group,axis.name,point_pk)
+                # Las tangencias se numeran después de conocer su V.
+        used={int(v['id'][1:]) for v in self.vertices}
+        used_curves=set()
+        for curve in self.curves:
+            if curve['vertex']:
+                n=int(curve['vertex'][1:])
+            else:
+                n=1
+                while n in used or n in used_curves:n+=1
+            curve['id']=n;used_curves.add(n)
+        for axis in self.axes:
+            for station,_,kind,p,point_pk,curve in sorted(events[axis.handle],key=lambda e:(round(e[0],8),e[1])):
+                if kind in ('V','PI'):continue
+                group='CENTROS DE CURVAS' if kind=='C' else 'TANGENTES'
+                self.point(f"{kind}{curve['id']}",p,group,axis.name,point_pk)
         self.groups={g:[r for r in self.rows if r['grupo']==g] for g in ['VÉRTICES','TANGENTES','CENTROS DE CURVAS']}
     def point(self,label,p,group,axis,pk):
         row=next((r for r in self.rows if r['id']==label),None)
@@ -191,8 +249,8 @@ class Result:
         if axis not in row['ejes']:row['ejes'].append(axis)
         if pk is not None and not any(x['eje']==axis and abs(x['pk']-pk)<EPS for x in row['pks']):row['pks'].append(dict(eje=axis,pk=pk))
         return label
-    def vertex(self,p,axis,pk):
-        old=next((r for r in self.vertices if dist((r['x'],r['y']),p)<EPS),None)
+    def vertex(self,p,axis,pk,force_new=False):
+        old=None if force_new else next((r for r in self.vertices if dist((r['x'],r['y']),p)<EPS),None)
         if old is not None:label=old['id']
         else:self.v_n+=1;label=f'V{self.v_n}'
         self.point(label,p,'VÉRTICES',axis,pk)
@@ -393,7 +451,7 @@ def export(doc,result,out,text_height=1.5,pk_step=100,label_overrides=None,scale
     (out/'Configuracion.json').write_text(json.dumps(dict(escala=scale,**profile,transition_short=transition_short,transition_long=transition_long,radial_arrow=.75,center_mark=2.5,annotation_rgb=[0,0,0],vertex_rgb=[0,0,250],tablas=TABLE_FORMAT,anotaciones_curvas=ANNOTATION_FORMAT),indent=2),encoding='utf-8')
     (out/'Ejes.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
     summary=dict(ejes=len(result.axes),curvas=len(result.curves),vertices=len(result.groups['VÉRTICES']),tangencias=len(result.groups['TANGENTES']),incidencias=len(result.warnings))
-    (out/'Revision.txt').write_text('REPLANTEA 0.9.1 — PRUEBA PARA REVISIÓN\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n\n'+ '\n'.join(result.warnings)+'\n\nNumeración según orden de ejes y sentido de recorrido. Perfil de escala en Configuracion.json. Sin ajuste de coordenadas ni radios. Ejes fuente conservados. Coordenadas en dibujo: 3 decimales; CSV: 6. PK independientes por entidad, origen 0 salvo configuración. Ejes sin nombre: E01… Revisión de continuidad y sentido pendiente. No se crean bases BR ni cotas Z. Salida exclusivamente XY. Numeración de curvas independiente de V; la relación está en Curvas.csv. Los textos CAD son editables. Uniones y cierres no se reparan automáticamente. Glorietas: clasificación manual documentada en Ejes.json; no generan V ni líneas auxiliares a PI. Generan V los inicios y finales de ejes y los PI de curvas. Los encuentros y TE/TS interiores no generan V. Los accesos conservan sus extremos y los V de sus curvas. Tablas ARIAL 2; filas 4; columnas 10/19.2289/19.2289; anclaje X/Y medio centro a 9.1366 derecha y 2.0211 abajo de la esquina de su celda. Identificadores azules; coordenadas y rejilla negras. Centros con círculo azul R1 y MTEXT ARIAL 1.75 con fondo RGB 250,250,250 y factor 1.0001. Ángulo interior en gon con 4 decimales como DIMENSION; directrices MULTILEADER TE/TS hacia puntos medios de PI–tangencias. No se generan ángulos ni directrices de PI en glorietas.\n',encoding='utf-8')
+    (out/'Revision.txt').write_text('REPLANTEA 0.9.2 — PRUEBA PARA REVISIÓN\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n\n'+ '\n'.join(result.warnings)+'\n\nNumeración según orden de ejes y sentido de recorrido. Perfil de escala en Configuracion.json. Sin ajuste de coordenadas ni radios. Ejes fuente conservados. Coordenadas en dibujo: 3 decimales; CSV: 6. PK independientes por entidad, origen 0 salvo configuración. Ejes sin nombre: E01… Revisión de continuidad y sentido pendiente. No se crean bases BR ni cotas Z. Salida exclusivamente XY. Numeración común de V, TE, TS y C; la relación está en Curvas.csv. Los textos CAD son editables. Uniones y cierres no se reparan automáticamente. Glorietas: clasificación manual documentada en Ejes.json; no generan V ni líneas auxiliares a PI. Generan V los inicios y finales de ejes y los PI de curvas. Los encuentros y TE/TS interiores no generan V. Los accesos conservan sus extremos y los V de sus curvas. Tablas ARIAL 2; filas 4; columnas 10/19.2289/19.2289; anclaje X/Y medio centro a 9.1366 derecha y 2.0211 abajo de la esquina de su celda. Identificadores azules; coordenadas y rejilla negras. Centros con círculo azul R1 y MTEXT ARIAL 1.75 con fondo RGB 250,250,250 y factor 1.0001. Ángulo interior en gon con 4 decimales como DIMENSION; directrices MULTILEADER TE/TS hacia puntos medios de PI–tangencias. No se generan ángulos ni directrices de PI en glorietas.\n',encoding='utf-8')
     return dest,summary
 
 def label_layout(result,h=1.5,profile=None):

@@ -93,6 +93,15 @@ def run(gui=False,require_frozen=False):
         merged,combined,added,skipped=append_axes(d,axes,extra_doc,extra_axes,[a.handle for a in extra_axes])
         assert len(added)==1 and skipped==1 and len(combined)==2
         assert combined[0].handle==axes[0].handle and not merged.audit().errors
+        # La distribución debe calcular la curva completa y su numeración común.
+        from motor import Axis,Segment
+        q=10/math.sqrt(2)
+        split=Axis('split','DIVIDIDA','0',[Segment((10,0),(q,q),math.tan(math.pi/16)),Segment((q,q),(0,10),math.tan(math.pi/16))])
+        unified=Result([split],[])
+        assert len(unified.curves)==1 and len(unified.vertices)==3
+        assert unified.curves[0]['vertex']=='V2' and unified.curves[0]['id']==2
+        assert [p['id'] for p in unified.groups['TANGENTES']]==['TE2','TS2']
+        assert [p['id'] for p in unified.groups['CENTROS DE CURVAS']]==['C2']
         gui_ok=False
         if gui:
             import tkinter as tk

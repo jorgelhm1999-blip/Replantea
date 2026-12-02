@@ -77,7 +77,7 @@ def save_project(path, doc, axes, warnings, state):
     validate_state(state, axes)
     stream = io.StringIO()
     doc.write(stream)
-    payload = dict(format=FORMAT, schema_version=SCHEMA_VERSION, app_version='0.9.1',
+    payload = dict(format=FORMAT, schema_version=SCHEMA_VERSION, app_version='0.9.2',
                    cad_dxf=stream.getvalue(), axes=[axis_record(a) for a in axes],
                    warnings=list(warnings), state=state)
     # Comprobar la representación completa antes de escribir en disco.
@@ -129,6 +129,9 @@ def open_project(path):
         warnings = data['warnings']
         if not isinstance(warnings, list) or not all(isinstance(w, str) for w in warnings):
             raise ValueError('Lista de incidencias no válida.')
+        if data.get('app_version') in ('0.9.0','0.9.1') and state['label_overrides']:
+            state['label_overrides']={}
+            warnings.append('Numeración de curvas actualizada: se han retirado las posiciones manuales antiguas de etiquetas para evitar asociarlas a puntos distintos. Orden y configuración de ejes conservados.')
         return doc, axes, warnings, state
     except (KeyError, TypeError, json.JSONDecodeError, OverflowError) as error:
         raise ValueError('El proyecto está incompleto o contiene datos no válidos.') from error

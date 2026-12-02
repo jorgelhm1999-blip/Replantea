@@ -1,4 +1,4 @@
-REPLANTEA 0.9.1 — WINDOWS x64
+REPLANTEA 0.9.2 — WINDOWS x64
 
 El paquete generado por GitHub Actions contiene Replantea.exe.
 Descomprima la descarga completa en una carpeta local y abra Replantea.exe.
@@ -83,7 +83,7 @@ Introducción de 12,5 s al arrancar; Abrir ahora o Escape permiten saltarla.
 Incidencias ocultas por defecto; Mostrar incidencias despliega el panel.
 Icono propio: eje bajo una lupa, en la ventana, ejecutable y cabecera.
 
-FORMATO 0.9.1 (PREVALECE SOBRE LOS CRITERIOS ANTERIORES)
+FORMATO 0.9.2 (PREVALECE SOBRE LOS CRITERIOS ANTERIORES)
 Colores Por capa. Auxiliares y textos generales negros RGB 0,0,0.
 V/TE/TS/C: textoM ARIAL 1,75; ancho definido 1,75; espaciado exacto 2,9167.
 Fondo blanco con factor 1,0001. Identificadores azules; textos radiales negros.
@@ -91,7 +91,7 @@ Distancias directas en planta entre V consecutivos de cada eje, sin saltar a otr
 03_RVI_REP_DIST_VERTICES_TXT: RGB 0,187,250, ARIAL 1,5, espaciado 2,5, sin fondo.
 RP_PK: marcas ordinarias y todos los textos PK. Texto ordinario alineado con su marca.
 
-VÉRTICES DE REPLANTEO (0.9.1)
+VÉRTICES DE REPLANTEO (0.9.2)
 Son V el inicio y el final de cada eje y los PI de curvas.
 Las tangencias TE/TS intermedias, los quiebros interiores de rectas y los cruces no generan V.
 Si un extremo coincide con TE/TS conserva también su identificación V por ser extremo.
@@ -99,7 +99,7 @@ Los extremos coincidentes comparten número. Un eje cerrado conserva ambos PK en
 Las glorietas marcadas siguen sin generar V.
 El criterio se aplica al visor, las tablas, los CSV y las distancias entre V.
 
-GUARDAR Y REABRIR PROYECTOS (0.9.1)
+GUARDAR Y REABRIR PROYECTOS (0.9.2)
 Guardar proyecto (Ctrl+S): crea un único archivo .replantea.json con geometría y progreso.
 Guardar como… (Ctrl+Mayús+S): guardar una copia con otro nombre.
 Abrir proyecto (Ctrl+O): recupera orden, nombres, sentido, PK, ejes activos,
@@ -116,3 +116,10 @@ La detección requiere igual segmentación; también detecta el recorrido invers
 Solo se importan las entidades elegidas. No se reemplazan ejes existentes.
 Ambos dibujos deben usar las mismas unidades y el mismo sistema de coordenadas.
 No se aplica transformación ni escala automática.
+
+CURVAS UNIFICADAS Y NÚMEROS COMUNES (0.9.2)
+Arcos consecutivos de igual circunferencia, sentido y continuidad se replantean como una sola curva.
+También se contemplan entidades ARC en ejes consecutivos con PK compatibles.
+Para V45 se generan TE45, TS45 y C45. Los originales se conservan.
+La numeración cambia: posiciones manuales de etiquetas de proyectos 0.9.0/0.9.1 se reinician con aviso.
+Se conservan orden, nombres, sentidos, PK y configuración del proyecto.
