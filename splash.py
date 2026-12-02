@@ -8,7 +8,7 @@ from marca import apply_icon
 class Splash:
     def __init__(self,root,on_done,duration=DURATION):
         self.root=root;self.on_done=on_done;self.duration=duration;self.done=False;self.job=None
-        self.window=tk.Toplevel(root);self.window.withdraw();self.window.title('Replantea')
+        self.window=tk.Toplevel(root);self.window.withdraw();self.window.title('Peka')
         apply_icon(self.window)
         self.width=min(1100,max(640,root.winfo_screenwidth()-80));self.height=min(660,max(400,root.winfo_screenheight()-100))
         x=(root.winfo_screenwidth()-self.width)//2;y=(root.winfo_screenheight()-self.height)//2

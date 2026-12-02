@@ -1,4 +1,4 @@
-"""Icono vectorial de Replantea: eje curvo bajo una lupa."""
+"""Icono vectorial de Peka: eje curvo bajo una lupa."""
 import io
 from PIL import Image,ImageDraw
 
@@ -24,11 +24,11 @@ def icon_image(size=256):
 
 def apply_icon(root):
     from PIL import ImageTk
-    root._replantea_icons=[ImageTk.PhotoImage(icon_image(s),master=root) for s in (64,32,16)]
-    root.iconphoto(True,*root._replantea_icons)
+    root._peka_icons=[ImageTk.PhotoImage(icon_image(s),master=root) for s in (64,32,16)]
+    root.iconphoto(True,*root._peka_icons)
 
 def windows_identity():
     import sys
     if sys.platform=='win32':
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('Replantea.Desktop')
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('Peka.Desktop')

@@ -5,7 +5,7 @@ build/
 dist/
 entrega/
 *selftest.json
-replantea.log
+peka.log
 *.dxf
 *.dwg
 !fixtures/synthetic.dwg

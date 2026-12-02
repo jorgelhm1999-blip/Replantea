@@ -1,4 +1,4 @@
-name: Compilar Replantea para Windows
+name: Compilar Peka para Windows
 on:
   workflow_dispatch:
   pull_request:
@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: replantea-windows-${{ github.ref }}
+  group: peka-windows-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -42,11 +42,11 @@ jobs:
       - name: Verificar núcleo compilado
         run: python -m unittest discover -s . -p 'test_*.py' -v
       - name: Crear ejecutable independiente
-        run: python -m PyInstaller --noconfirm --clean Replantea.spec
+        run: python -m PyInstaller --noconfirm --clean Peka.spec
       - name: Comprobar el ejecutable congelado
         shell: pwsh
         run: |
-          $exe = (Resolve-Path 'dist/Replantea.exe').Path
+          $exe = (Resolve-Path 'dist/Peka.exe').Path
           $report = Join-Path $env:GITHUB_WORKSPACE 'frozen-selftest.json'
           $process = Start-Process -FilePath $exe -ArgumentList @('--self-test','--gui-test','--require-frozen','--report',('"' + $report + '"')) -PassThru
           if (-not $process.WaitForExit(90000)) { $process.Kill(); throw 'El ejecutable no terminó su comprobación en 90 segundos.' }
@@ -60,15 +60,15 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force entrega | Out-Null
-          Copy-Item dist/Replantea.exe entrega/
+          Copy-Item dist/Peka.exe entrega/
           Copy-Item LEEME_USO.txt entrega/
           Copy-Item frozen-selftest.json entrega/COMPROBACION.json
-          $hash = (Get-FileHash entrega/Replantea.exe -Algorithm SHA256).Hash
-          "$hash  Replantea.exe" | Set-Content entrega/SHA256.txt
+          $hash = (Get-FileHash entrega/Peka.exe -Algorithm SHA256).Hash
+          "$hash  Peka.exe" | Set-Content entrega/SHA256.txt
       - name: Guardar ejecutable para descargar
         uses: actions/upload-artifact@v4
         with:
-          name: Replantea-Windows-x64
+          name: Peka-Windows-x64
           path: entrega/*
           if-no-files-found: error
           retention-days: 30
@@ -76,10 +76,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Replantea-diagnostico
+          name: Peka-diagnostico
           path: |
             *selftest.json
             ui-preview.png
-            build/Replantea/warn-Replantea.txt
+            build/Peka/warn-Peka.txt
           if-no-files-found: ignore
           retention-days: 7

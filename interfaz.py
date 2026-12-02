@@ -8,7 +8,7 @@ from proyecto import save_project as write_project,open_project as read_project,
 
 class App:
     def __init__(self,root):
-        self.root=root;root.title('Replantea 0.9.2');root.geometry('1380x850')
+        self.root=root;root.title('Peka 0.9.3');root.geometry('1380x850')
         self.doc=None;self.axes=[];self.warnings=[];self.result=None;self.offsets={};self.scale=1;self.origin=(0,0);self.queue=queue.Queue();self.busy=False
         self.project_path=None;self.saved_state=None;self.sources=[];self.caption_ticks=0;self.closing=False
         self.status=tk.StringVar(value='Abra un DWG o DXF. No se modificará el archivo original.')
@@ -29,7 +29,7 @@ class App:
         style.configure('Treeview.Heading',background='#dbeaf2',foreground='#204a61',font=('Segoe UI',9,'bold'),padding=7)
         style.map('Treeview',background=[('selected','#176b86')],foreground=[('selected','white')])
         header=tk.Frame(root,bg='#10283e',padx=18,pady=10);header.pack(fill='x')
-        tk.Label(header,text='REPLANTEA',bg='#10283e',fg='#e8f6ff',font=('Segoe UI',19,'bold')).pack(side='left')
+        tk.Label(header,text='PEKA',bg='#10283e',fg='#e8f6ff',font=('Segoe UI',19,'bold')).pack(side='left')
         tk.Label(header,text='Replanteo de ejes',bg='#10283e',fg='#8eb6cb',font=('Segoe UI',10),padx=18).pack(side='left')
         self.brand_icon=ImageTk.PhotoImage(icon_image(46),master=root)
         tk.Label(header,image=self.brand_icon,bg='#10283e').pack(side='right')
@@ -42,20 +42,11 @@ class App:
         ttk.Label(files,textvariable=self.project_caption).pack(side='right',padx=5)
         top=ttk.Frame(root,padding=(12,12));top.pack(fill='x')
         ttk.Button(top,text='Nuevo desde DWG / DXF',style='Accent.TButton',command=self.open).pack(side='left')
-        ttk.Label(top,text='  Escala de salida ').pack(side='left')
-        self.scale_combo=ttk.Combobox(top,textvariable=self.drawing_scale,values=list(PROFILES),state='readonly',width=9)
-        self.scale_combo.pack(side='left');self.scale_combo.bind('<<ComboboxSelected>>',self.change_profile)
         ttk.Button(top,text='Calcular / actualizar',command=self.calculate).pack(side='left',padx=10)
         ttk.Button(top,text='Exportar DXF y tablas',style='Accent.TButton',command=self.save).pack(side='left',padx=10)
         ttk.Checkbutton(top,text='Mostrar centros',variable=self.centers,command=self.draw).pack(side='left')
         ttk.Button(top,text='Encuadrar',command=self.fit).pack(side='right')
         self.profile_note=tk.StringVar();self.update_profile_note()
-        transition_bar=ttk.Frame(root,padding=(10,0,10,6));transition_bar.pack(fill='x')
-        ttk.Label(transition_bar,text='Marca recta / curva · Brazo corto (m) ').pack(side='left')
-        ttk.Entry(transition_bar,textvariable=self.transition_short,width=7).pack(side='left')
-        ttk.Label(transition_bar,text='  Brazo largo (m) ').pack(side='left')
-        ttk.Entry(transition_bar,textvariable=self.transition_long,width=8).pack(side='left')
-
         pan=ttk.Panedwindow(root,orient='horizontal');pan.pack(fill='both',expand=True,padx=10)
         left=ttk.Frame(pan);right=ttk.Frame(pan);pan.add(left,weight=1);pan.add(right,weight=3)
         ttk.Label(left,text='EJES   ·   Arrastrar filas o Mayús + ↑ / ↓ para ordenar').pack(anchor='w')
@@ -117,7 +108,7 @@ class App:
         changed=self.has_unsaved_changes()
         name=self.project_path.name if self.project_path else 'Sin proyecto guardado'
         self.project_caption.set(name+(' · cambios sin guardar' if changed else ''))
-        self.root.title('Replantea 0.9.2 · '+name+(' *' if changed else ''))
+        self.root.title('Peka 0.9.3 · '+name+(' *' if changed else ''))
 
     def continue_after_save(self,action):
         if self.busy:return
@@ -137,9 +128,9 @@ class App:
             messagebox.showinfo('Guardar proyecto','Abra un DWG/DXF o un proyecto primero.');return 'break'
         path=self.project_path
         if choose or path is None:
-            value=filedialog.asksaveasfilename(title='Guardar proyecto Replantea',defaultextension='.replantea.json',
-                    initialfile=path.name if path else 'Proyecto.replantea.json',
-                    filetypes=[('Proyecto Replantea','*.replantea.json')])
+            value=filedialog.asksaveasfilename(title='Guardar proyecto Peka',defaultextension='.peka.json',
+                    initialfile=path.name if path else 'Proyecto.peka.json',
+                    filetypes=[('Proyecto Peka','*.peka.json')])
             if not value:return 'break'
             path=Path(value)
         self.save_project_file(path,after)
@@ -159,7 +150,7 @@ class App:
 
     def open_project(self):
         if self.busy:return 'break'
-        path=filedialog.askopenfilename(title='Abrir proyecto Replantea',filetypes=[('Proyecto Replantea','*.replantea.json'),('JSON','*.json')])
+        path=filedialog.askopenfilename(title='Abrir proyecto Peka',filetypes=[('Proyectos Peka y Replantea','*.peka.json *.replantea.json'),('JSON','*.json')])
         if path:self.continue_after_save(lambda:self.open_project_file(path))
         return 'break'
 
@@ -227,7 +218,7 @@ class App:
     def poll(self):
         try:
             callback,val,err=self.queue.get_nowait();self.busy=False
-            if err:self.status.set('No se ha completado la operación.');messagebox.showerror('Replantea',err)
+            if err:self.status.set('No se ha completado la operación.');messagebox.showerror('Peka',err)
             else:callback(val)
         except queue.Empty:pass
         if self.closing:return
@@ -356,7 +347,7 @@ class App:
             self.result=Result(self.axes,self.warnings)
             self.offsets=remap_offsets(previous,self.result,overrides) if preserve_labels else {}
             self.log.delete('1.0','end');self.log.insert('end','Numeración según orden de filas y sentido de cada eje. Los puntos compartidos conservan el primer número asignado. PK independiente por entidad. No se unen ejes ni se cierran bucles.\n\n'+'\n'.join(self.result.warnings))
-            self.status.set(f'{len(self.result.axes)} ejes · {len(self.result.curves)} curvas · {len(self.result.rows)} coordenadas · {len(self.result.warnings)} incidencias · Escala {self.export_scale}')
+            self.status.set(f'{len(self.result.axes)} ejes · {len(self.result.curves)} curvas · {len(self.result.rows)} coordenadas · {len(self.result.warnings)} incidencias')
             if fit_view:self.fit()
             else:self.draw()
         except Exception as ex:messagebox.showerror('Cálculo',str(ex))
@@ -418,8 +409,8 @@ class App:
             messagebox.showerror('Exportación','Los brazos de transición deben ser longitudes positivas en metros.');return
         folder=filedialog.askdirectory(title='Carpeta de salida')
         if not folder:return
-        output=Path(folder)/'Replantea_salida'
-        if output.exists() and not messagebox.askyesno('Archivos existentes','Se sustituirán los archivos de Replantea_salida. ¿Continuar?'):return
+        output=Path(folder)/'Peka_salida'
+        if output.exists() and not messagebox.askyesno('Archivos existentes','Se sustituirán los archivos de Peka_salida. ¿Continuar?'):return
         def done(val):self.status.set('Exportado: '+str(val[0]));messagebox.showinfo('Exportación terminada',str(val[0])+'\n\nRevise las incidencias y las etiquetas en CAD.')
         self.run(lambda:export(self.doc,self.result,output,label_overrides=self.offsets,scale=self.export_scale,transition_short=short,transition_long=long),done)
 

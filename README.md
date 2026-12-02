@@ -1,13 +1,13 @@
-# Replantea
+# Peka
 
 Aplicación local de replanteo de ejes en DWG/DXF para Windows de 64 bits.
 
 ## Descargar el programa
 
-1. Abra **Actions → Compilar Replantea para Windows**.
+1. Abra **Actions → Compilar Peka para Windows**.
 2. Entre en la última ejecución terminada correctamente.
-3. En **Artifacts**, descargue **Replantea-Windows-x64**.
-4. Descomprima el ZIP y abra **Replantea.exe**.
+3. En **Artifacts**, descargue **Peka-Windows-x64**.
+4. Descomprima el ZIP y abra **Peka.exe**.
 
 El ejecutable lleva Python y sus dependencias integrados. El usuario final no necesita instalar Python ni ejecutar los `.cmd` del prototipo anterior.
 
@@ -21,7 +21,7 @@ Se activa al actualizar el código en `main` o manualmente con **Run workflow**.
 
 Seleccione una fila para resaltar el eje en el mapa. Ordene los ejes con **Mayús + ↑ / ↓** o los botones Subir/Bajar, o arrastre filas hasta la línea naranja de inserción. La flecha del eje resaltado muestra el sentido creciente. La numeración sigue el orden de las filas y el sentido del eje, para sus extremos y los PI de las curvas. Los puntos compartidos conservan su primer número. Cambiar el orden reinicia las posiciones de etiquetas recolocadas.
 
-Seleccione **1:1000** o **1:2000** en la interfaz. Los perfiles fijan alturas y marcas de 3 m. Los PK se rotulan cada 100 m en ambas escalas y todos los textos generados usan ARIAL; consulte `LEEME_USO.txt`. Los radios se exportan como DIMENSION radiales editables. Los rótulos de centro quedan próximos al centro, sin directriz. En cada cambio recta/curva se dibuja una marca perpendicular con RECTA y R=XXX.XXX a ambos lados, alineados con ella, y el PK exacto en el extremo. Los brazos de 3,5 m y 32,646 m se pueden ajustar en la interfaz. Las anotaciones usan ACI 9 y RGB 192,192,192; los vértices usan ARIAL y RGB 0,0,250.
+La escala se mantiene internamente; por defecto se aplica **1:2000** y no se muestra selector. Los perfiles fijan alturas y marcas de 3 m. Los PK se rotulan cada 100 m en ambas escalas y todos los textos generados usan ARIAL; consulte `LEEME_USO.txt`. Los radios se exportan como DIMENSION radiales editables. Los rótulos de centro quedan próximos al centro, sin directriz. En cada cambio recta/curva se dibuja una marca perpendicular con RECTA y R=XXX.XXX a ambos lados, alineados con ella, y el PK exacto en el extremo. Los brazos predeterminados son 3,5 m y 32,646 m, sin controles editables en la interfaz. Las anotaciones usan ACI 9 y RGB 192,192,192; los vértices usan ARIAL y RGB 0,0,250.
 
 Configure nombre y PK inicial, revise el sentido y calcule. Puede mover etiquetas y exportar un DXF nuevo con puntos, tangencias, centros, radios, PK y cuadros X/Y. Incluye CSV de coordenadas, curvas y elementos e informe de incidencias. Las tablas son entidades LINE/TEXT editables.
 
@@ -40,7 +40,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-build.txt
 .venv\Scripts\python -m unittest discover -s . -p "test_*.py" -v
 .venv\Scripts\python launcher.py --self-test --gui-test --report source-selftest.json
-.venv\Scripts\python -m PyInstaller --noconfirm --clean Replantea.spec
+.venv\Scripts\python -m PyInstaller --noconfirm --clean Peka.spec
 ```
 
 El repositorio contiene exclusivamente código y un DWG sintético de prueba. No contiene planos reales ni coordenadas de proyectos.
@@ -63,7 +63,7 @@ Se numeran V el inicio y el final de cada eje y los PI de sus curvas (intersecci
 
 ## Guardar progreso y añadir ejes (0.9.0)
 
-**Guardar proyecto** (Ctrl+S) crea un único archivo `.replantea.json` con la geometría CAD y el estado de trabajo. **Guardar como…** permite una copia con otro nombre. **Abrir proyecto** (Ctrl+O) recupera el orden de ejes, nombres, sentido, PK, activación, glorietas, escala, brazos de transición, centros visibles, encuadre y posiciones manuales de etiquetas. El proyecto no depende de la ubicación ni de la existencia del DWG/DXF original y se puede abrir en versiones posteriores compatibles con su esquema. Antes de cerrar o sustituir un trabajo con cambios se ofrece Guardar / Descartar / Cancelar. El guardado es atómico para conservar el archivo anterior si se produce un error.
+**Guardar proyecto** (Ctrl+S) crea un único archivo `.peka.json` con la geometría CAD y el estado de trabajo. **Guardar como…** permite una copia con otro nombre. **Abrir proyecto** (Ctrl+O) recupera el orden de ejes, nombres, sentido, PK, activación, glorietas, escala, brazos de transición, centros visibles, encuadre y posiciones manuales de etiquetas. El proyecto no depende de la ubicación ni de la existencia del DWG/DXF original y se puede abrir en versiones posteriores compatibles con su esquema. Antes de cerrar o sustituir un trabajo con cambios se ofrece Guardar / Descartar / Cancelar. El guardado es atómico para conservar el archivo anterior si se produce un error.
 
 **Añadir ejes desde DWG / DXF** (Ctrl+I) permite seleccionar los ejes de otro dibujo, con lista y vista previa. Se añaden al final sin sustituir el dibujo actual ni cambiar la configuración de los ejes anteriores. Se identifican geometrías ya cargadas (también recorridas en sentido inverso) y se evitan duplicados; la comparación exige la misma segmentación y geometría, redondeadas a 6 decimales en XY y 12 en bulge. Los identificadores CAD y nombres nuevos se resuelven sin colisiones. Solo se importan las entidades seleccionadas. No se aplica desplazamiento, reproyección ni escala; las coordenadas deben pertenecer al mismo sistema. Si ambos dibujos declaran unidades diferentes, se bloquea la incorporación.
 
@@ -72,5 +72,8 @@ Flujo habitual: ordenar una vez los ejes → Guardar proyecto → al cambiar de 
 ## Autoría y compilación (0.9.1)
 Eje y pulso rojos; ©JHM pequeño solo en la esquina inferior derecha de la animación. Autor interno: Jorge Huerto Moreno. Motor, proyectos y formato CAD se compilan a extensiones nativas Cython. El empaquetado rechaza su bytecode. Dificulta la extracción, no impide toda ingeniería inversa. No incorpora firma digital ni cambia la visibilidad del repositorio.
 
-## Curvas continuas y numeración común (0.9.2)
+## Curvas continuas y numeración común (0.9.3)
 Los arcos consecutivos de un eje se unifican para cálculo si comparten centro, radio, giro y continuidad. También se unen ejes consecutivos compuestos únicamente por arcos de la misma circunferencia, con sentido compatible y PK inicial cero o continuo. El cálculo usa el nombre y PK del primero; los originales permanecen en el proyecto y en el CAD. No se agrupan glorietas marcadas, vueltas completas ni arcos de distinto centro o giro. La curva completa genera un único PI, TE, TS y C. Si es V45, los identificadores son TE45, TS45 y C45. Las curvas sin V (glorietas o PI no finito) reciben números disponibles sin colisionar con los V. Al abrir proyectos 0.9.0/0.9.1 con etiquetas movidas se retiran esas posiciones antiguas y se informa, pues la numeración puede cambiar; el resto del trabajo se conserva.
+
+## Peka e interfaz simplificada (0.9.3)
+Nombre actualizado a Peka (sin tilde), incluida la animación, las propiedades de Windows y Peka.exe. Se ocultan escala y brazos de transición; los valores predeterminados permanecen 1:2000, 3.5 m y 32.646 m. Los proyectos ya guardados conservan sus ajustes. Los nuevos proyectos se guardan como .peka.json y siguen abriéndose los antiguos .replantea.json. El repositorio conserva su ubicación.

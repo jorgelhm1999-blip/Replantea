@@ -1,4 +1,4 @@
-"""Proyectos portátiles de Replantea e importación incremental de ejes CAD."""
+"""Proyectos portátiles de Peka e importación incremental de ejes CAD."""
 import copy
 import io
 import json
@@ -11,7 +11,7 @@ import ezdxf
 from ezdxf.addons import Importer
 from motor import Axis, Segment, PROFILES, EPS, dist
 
-FORMAT = 'ReplanteaProject'
+FORMAT = 'PekaProject'
 SCHEMA_VERSION = 1
 
 
@@ -77,7 +77,7 @@ def save_project(path, doc, axes, warnings, state):
     validate_state(state, axes)
     stream = io.StringIO()
     doc.write(stream)
-    payload = dict(format=FORMAT, schema_version=SCHEMA_VERSION, app_version='0.9.2',
+    payload = dict(format=FORMAT, schema_version=SCHEMA_VERSION, app_version='0.9.3',
                    cad_dxf=stream.getvalue(), axes=[axis_record(a) for a in axes],
                    warnings=list(warnings), state=state)
     # Comprobar la representación completa antes de escribir en disco.
@@ -101,10 +101,10 @@ def save_project(path, doc, axes, warnings, state):
 def open_project(path):
     try:
         data = json.loads(Path(path).read_text(encoding='utf-8-sig'))
-        if not isinstance(data, dict) or data.get('format') != FORMAT:
-            raise ValueError('No es un proyecto Replantea. Ejes.json es un informe de exportación, no un proyecto guardado.')
+        if not isinstance(data, dict) or data.get('format') not in (FORMAT, 'ReplanteaProject'):
+            raise ValueError('No es un proyecto Peka. Ejes.json es un informe de exportación, no un proyecto guardado.')
         if type(data.get('schema_version')) is not int or data['schema_version'] != SCHEMA_VERSION:
-            raise ValueError('Versión de proyecto no admitida. Abra el archivo con una versión compatible de Replantea.')
+            raise ValueError('Versión de proyecto no admitida. Abra el archivo con una versión compatible de Peka.')
         doc = ezdxf.read(io.StringIO(data['cad_dxf']))
         axes = []
         handles, names = set(), set()
