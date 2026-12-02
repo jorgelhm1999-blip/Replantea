@@ -97,7 +97,7 @@ class TableTests(unittest.TestCase):
             for label,x,y in [('V1',0,0),('C1',53.4578,0),('TE1',53.4578,-17)]:
                 t=next(e for e in texts if e.dxf.text==label)
                 self.assertLess(dist(t.dxf.align_point,(x+5,y-6)),EPS)
-                for caption,cx in [('100.123',x+10+9.1366),('2000.456',x+10+19.2289+9.1366)]:
+                for caption,cx in [('100,123',x+10+9.1366),('2.000,456',x+10+19.2289+9.1366)]:
                     self.assertTrue(any(e.dxf.text==caption and dist(e.dxf.align_point,(cx,y-4-2.0211))<EPS for e in texts))
             lines=list(z.modelspace().query('LINE'))
             vertical=[e for e in lines if abs(e.dxf.start.x-e.dxf.end.x)<EPS]

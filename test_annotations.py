@@ -64,7 +64,7 @@ class AnnotationTests(unittest.TestCase):
                 r=Result(a,w);c=r.curves[0];out,_=export(d,r,p/str(reverse));z=ezdxf.readfile(out)
                 leaders=list(z.modelspace().query('MULTILEADER[layer=="RP_TANGENTES"]'));self.assertEqual(len(leaders),2)
                 for leader,endpoint,prefix in zip(leaders,[c['s'].a,c['s'].b],['TE','TS']):
-                    self.assertEqual(leader.context.mtext.default_content,prefix+'=8.50')
+                    self.assertEqual(leader.context.mtext.default_content,prefix+'=8,50')
                     target=leader.context.leaders[0].lines[0].vertices[0]
                     midpoint=((endpoint[0]+c['pi'][0])/2,(endpoint[1]+c['pi'][1])/2)
                     self.assertLess(dist(target,midpoint),EPS)

@@ -83,3 +83,7 @@ Cada exportación incluye Cuadro_de_ejes.xlsx: tablas por eje con título editab
 
 ## Animación sin marca de agua (0.9.5)
 Se elimina ©JHM de la animación de inicio. Se conserva el resto del diseño y las funciones de Peka.
+
+## Auditoría numérica (0.9.6)
+Se unifica la presentación generada por Peka: punto de millares y coma decimal. DXF: coordenadas y radios con 3 decimales; tangentes y distancias con 2; ángulos centesimales con 4; PK conserva la notación 1+234,567. Las cotas siguen siendo DIMENSION con medida geométrica original y texto español explícito, también en sus bloques de representación. Los textos del dibujo de origen no se alteran.
+Excel: azimuts convertidos a valores numéricos; formatos explícitos es-ES con agrupación y 2 decimales para PK/coordenadas/longitud, 3 para radio/parámetro y 4 para azimut. Excel puede aplicar los separadores personalizados del usuario si los ha configurado globalmente. Los puntos internos de los formatos OOXML y de las coordenadas DXF son sintaxis de archivo, no rótulos. CSV y JSON técnicos mantienen su sintaxis de intercambio.

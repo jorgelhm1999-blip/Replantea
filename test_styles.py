@@ -19,7 +19,7 @@ class OrderAndStyleTests(unittest.TestCase):
         move_axes(axes,['a','b'],-1);self.assertEqual(''.join(a.handle for a in axes),'abcde')
         move_axes(axes,['a','c'],1);self.assertEqual(''.join(a.handle for a in axes),'badce')
     def test_pk(self):
-        for value,expected in [(0,'0+000.000'),(10,'0+010.000'),(1234.567,'1+234.567'),(999.9996,'1+000.000'),(-20,'-0+020.000')]:self.assertEqual(format_pk(value),expected)
+        for value,expected in [(0,'0+000,000'),(10,'0+010,000'),(1234.567,'1+234,567'),(999.9996,'1+000,000'),(-20,'-0+020,000')]:self.assertEqual(format_pk(value),expected)
     def test_profiles_and_radial_dimensions(self):
         for scale in PROFILES:
             with self.subTest(scale=scale), tempfile.TemporaryDirectory() as temp:
@@ -30,7 +30,7 @@ class OrderAndStyleTests(unittest.TestCase):
                 self.assertFalse(z.audit().errors)
                 self.assertEqual(list(z.entitydb[source.dxf.handle].get_points('xyb')),list(source.get_points('xyb')))
                 texts=list(z.modelspace().query('TEXT[layer=="RP_PK"]'))
-                self.assertEqual([e.dxf.text for e in texts],['0+000.000','0+040.000'])
+                self.assertEqual([e.dxf.text for e in texts],['0+000,000','0+040,000'])
                 for e in texts:self.assertEqual(e.dxf.height,p['pk_height']);self.assertEqual(e.dxf.style,'ARIAL')
                 ticks=list(z.modelspace().query('LINE[layer=="RP_PK"]'))
                 self.assertGreater(len(ticks),len(texts))
@@ -79,7 +79,7 @@ class RevisionTests(unittest.TestCase):
                 d=ezdxf.new('R2010');a=Axis('a','A','0',[Segment((0,0),(250,0))])
                 out,_=export(d,Result([a],[]),tmp,scale=scale);z=ezdxf.readfile(out)
                 labels=list(z.modelspace().query('TEXT[layer=="RP_PK"]'))
-                self.assertEqual([t.dxf.text for t in labels],['0+000.000','0+100.000','0+200.000'])
+                self.assertEqual([t.dxf.text for t in labels],['0+000,000','0+100,000','0+200,000'])
                 self.assertEqual(len(list(z.modelspace().query('LINE[layer=="RP_PK"]'))),int(250//PROFILES[scale]['tick_interval'])+1)
     def test_transition_geometry_text_sides_and_pk(self):
         a=Axis('a','A','0',[Segment((0,0),(40,0)),Segment((40,0),(50,10),math.tan(math.pi/8)),Segment((50,10),(50,50))])
@@ -89,8 +89,8 @@ class RevisionTests(unittest.TestCase):
             for mark in marks:
                 self.assertAlmostEqual(dist(mark['start'],mark['p']),3.5);self.assertAlmostEqual(dist(mark['end'],mark['p']),32.646)
                 self.assertAlmostEqual(dot(sub(mark['end'],mark['start']),mark['tangent']),0)
-            self.assertEqual(marks[0]['before'],'RECTA');self.assertEqual(marks[0]['after'],'R=10.000')
-            self.assertEqual(marks[1]['after'],'RECTA');self.assertEqual(marks[1]['before'],'R=10.000')
+            self.assertEqual(marks[0]['before'],'RECTA');self.assertEqual(marks[0]['after'],'R=10,000')
+            self.assertEqual(marks[1]['after'],'RECTA');self.assertEqual(marks[1]['before'],'R=10,000')
             with tempfile.TemporaryDirectory() as tmp:
                 out,_=export(ezdxf.new('R2010'),Result([a],[]),tmp,scale='1:1000');z=ezdxf.readfile(out)
                 lines=list(z.modelspace().query('LINE[layer=="RP_TRANSICIONES"]'));self.assertEqual(len(lines),2)

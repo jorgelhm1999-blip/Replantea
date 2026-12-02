@@ -1,7 +1,8 @@
-"""Peka 0.9.5: replanteo exacto de rectas y arcos planos; no modifica ejes."""
+"""Peka 0.9.6: replanteo exacto de rectas y arcos planos; no modifica ejes."""
 from dataclasses import dataclass, replace
 from pathlib import Path
 import math, json, csv, tempfile
+from numeros import numero_es
 import ezdxf
 from ezdxf.enums import TextEntityAlignment
 from anotaciones import FORMAT as ANNOTATION_FORMAT,prepare_styles,add_center_label,add_tangent_annotations
@@ -299,7 +300,7 @@ def coordinate_tables(modelspace,result,origin):
             top=y-k*rh
             text(row['id'],(x+cw[0]/2,top-rh/2),blue=True)
             for j,key in [(1,'x'),(2,'y')]:
-                text(f"{row[key]:.3f}",(x+sum(cw[:j])+dx,top-dy))
+                text(numero_es(row[key],3),(x+sum(cw[:j])+dx,top-dy))
         line((x+cw[0],y),(x+width,y))
         for k in range(1,len(rows)+2):line((x if rows else x+cw[0],y-k*rh),(x+width,y-k*rh))
         if rows:line((x,y-rh),(x,bottom))
@@ -312,7 +313,7 @@ def profile_for(scale):
 
 def format_pk(value):
     millis=round(abs(value)*1000);km,rest=divmod(millis,1000000)
-    return f"{'-' if value<0 else ''}{km}+{rest//1000:03d}.{rest%1000:03d}"
+    return f"{'-' if value<0 else ''}{numero_es(km,0)}+{rest//1000:03d},{rest%1000:03d}"
 
 def move_axes(axes,handles,direction):
     if direction not in (-1,1):raise ValueError('Dirección de orden no válida.')
@@ -350,7 +351,7 @@ def transition_marks(axis,short_arm=3.5,long_arm=32.646):
                 tangent=after.tangent(0) if after.center else before.tangent(1)
                 normal=mul(left(tangent),-1);point=after.a
                 yield dict(p=point,tangent=tangent,normal=normal,start=add(point,mul(normal,-short_arm)),end=add(point,mul(normal,long_arm)),pk=pk,
-                    before='RECTA' if before.center is None else f'R={before.radius:.3f}',after='RECTA' if after.center is None else f'R={after.radius:.3f}')
+                    before='RECTA' if before.center is None else 'R='+numero_es(before.radius,3),after='RECTA' if after.center is None else 'R='+numero_es(after.radius,3))
         pk+=after.length
 
 def label_height(loc,profile):
@@ -390,10 +391,11 @@ def export(doc,result,out,text_height=1.5,pk_step=100,label_overrides=None,scale
     # Cotas radiales asociadas a cada arco: DIMENSION de tipo radio, sin explotar.
     dimname='RP_RADIAL_'+scale.replace(':','_')
     if dimname not in d.dimstyles:d.dimstyles.new(dimname)
-    d.dimstyles.get(dimname).update_dxf_attribs(dict(dimscale=1.,dimlfac=1.,dimtxt=1.75,dimasz=.75,dimcen=2.5,dimclrd=256,dimclre=256,dimclrt=256,dimtfill=2,dimtfillclr=255,dimtxsty='ARIAL',dimdec=3,dimpost='<>',dimtad=0))
+    d.dimstyles.get(dimname).update_dxf_attribs(dict(dimscale=1.,dimlfac=1.,dimtxt=1.75,dimasz=.75,dimcen=2.5,dimclrd=256,dimclre=256,dimclrt=256,dimtfill=2,dimtfillclr=255,dimtxsty='ARIAL',dimdec=3,dimdsep=44,dimpost='<>',dimtad=0))
     for c in result.curves:
         seg=c['s'];mid=seg.point(.5);radial=unit(sub(mid,seg.center));q=add(mid,mul(radial,4*gh))
         dim=m.add_radius_dim(center=seg.center,radius=seg.radius,location=q,dimstyle=dimname,dxfattribs=attrs('RP_RADIOS'))
+        dim.dimension.dxf.text='R'+numero_es(seg.radius,3)
         dim.set_arrows(blk=ezdxf.ARROWS.closed_filled,size=.75);dim.render()
         # El bloque de representación también lleva el color verdadero explícito.
         block=d.blocks.get(dim.dimension.dxf.geometry)
@@ -453,7 +455,7 @@ def export(doc,result,out,text_height=1.5,pk_step=100,label_overrides=None,scale
     (out/'Configuracion.json').write_text(json.dumps(dict(escala=scale,**profile,transition_short=transition_short,transition_long=transition_long,radial_arrow=.75,center_mark=2.5,annotation_rgb=[0,0,0],vertex_rgb=[0,0,250],tablas=TABLE_FORMAT,anotaciones_curvas=ANNOTATION_FORMAT),indent=2),encoding='utf-8')
     (out/'Ejes.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
     summary=dict(ejes=len(result.axes),curvas=len(result.curves),vertices=len(result.groups['VÉRTICES']),tangencias=len(result.groups['TANGENTES']),incidencias=len(result.warnings))
-    (out/'Revision.txt').write_text('PEKA 0.9.5 — PRUEBA PARA REVISIÓN\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n\n'+ '\n'.join(result.warnings)+'\n\nNumeración según orden de ejes y sentido de recorrido. Perfil de escala en Configuracion.json. Sin ajuste de coordenadas ni radios. Ejes fuente conservados. Coordenadas en dibujo: 3 decimales; CSV: 6. PK independientes por entidad, origen 0 salvo configuración. Ejes sin nombre: E01… Revisión de continuidad y sentido pendiente. No se crean bases BR ni cotas Z. Salida exclusivamente XY. Numeración común de V, TE, TS y C; la relación está en Curvas.csv. Los textos CAD son editables. Uniones y cierres no se reparan automáticamente. Glorietas: clasificación manual documentada en Ejes.json; no generan V ni líneas auxiliares a PI. Generan V los inicios y finales de ejes y los PI de curvas. Los encuentros y TE/TS interiores no generan V. Los accesos conservan sus extremos y los V de sus curvas. Tablas ARIAL 2; filas 4; columnas 10/19.2289/19.2289; anclaje X/Y medio centro a 9.1366 derecha y 2.0211 abajo de la esquina de su celda. Identificadores azules; coordenadas y rejilla negras. Centros con círculo azul R1 y MTEXT ARIAL 1.75 con fondo RGB 250,250,250 y factor 1.0001. Ángulo interior en gon con 4 decimales como DIMENSION; directrices MULTILEADER TE/TS hacia puntos medios de PI–tangencias. No se generan ángulos ni directrices de PI en glorietas.\n',encoding='utf-8')
+    (out/'Revision.txt').write_text('PEKA 0.9.6 — PRUEBA PARA REVISIÓN\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n\n'+ '\n'.join(result.warnings)+'\n\nNumeración según orden de ejes y sentido de recorrido. Perfil de escala en Configuracion.json. Sin ajuste de coordenadas ni radios. Ejes fuente conservados. Coordenadas en dibujo: 3 decimales; CSV: 6. PK independientes por entidad, origen 0 salvo configuración. Ejes sin nombre: E01… Revisión de continuidad y sentido pendiente. No se crean bases BR ni cotas Z. Salida exclusivamente XY. Numeración común de V, TE, TS y C; la relación está en Curvas.csv. Los textos CAD son editables. Uniones y cierres no se reparan automáticamente. Glorietas: clasificación manual documentada en Ejes.json; no generan V ni líneas auxiliares a PI. Generan V los inicios y finales de ejes y los PI de curvas. Los encuentros y TE/TS interiores no generan V. Los accesos conservan sus extremos y los V de sus curvas. Tablas ARIAL 2; filas 4; columnas 10/19.2289/19.2289; anclaje X/Y medio centro a 9.1366 derecha y 2.0211 abajo de la esquina de su celda. Identificadores azules; coordenadas y rejilla negras. Centros con círculo azul R1 y MTEXT ARIAL 1.75 con fondo RGB 250,250,250 y factor 1.0001. Ángulo interior en gon con 4 decimales como DIMENSION; directrices MULTILEADER TE/TS hacia puntos medios de PI–tangencias. No se generan ángulos ni directrices de PI en glorietas.\n',encoding='utf-8')
     return dest,summary
 
 def label_layout(result,h=1.5,profile=None):
