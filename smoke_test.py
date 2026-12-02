@@ -5,6 +5,10 @@ import tempfile,sys,math,json,re
 def run(gui=False,require_frozen=False):
     import ezdwg,ezdxf
     from motor import load,Result,export,dist,Axis,Segment,PROFILES
+    if require_frozen:
+        import motor,proyecto,anotaciones,formato_cad
+        for module in (motor,proyecto,anotaciones,formato_cad):
+            assert Path(module.__file__).suffix.lower() in ('.pyd','.so'), 'El núcleo no es nativo'
     if require_frozen and not getattr(sys,'frozen',False):raise RuntimeError('La prueba debe ejecutarse dentro del .exe compilado.')
     with tempfile.TemporaryDirectory(prefix='replantea_test_') as temp:
         temp=Path(temp);doc=ezdxf.new('R2010');doc.units=6

@@ -31,6 +31,8 @@ BG = (4, 10, 19)
 CYAN = (74, 228, 246)
 BLUE = (36, 135, 252)
 WHITE = (225, 248, 255)
+AXIS_RED = (248, 76, 80)
+AXIS_DARK_RED = (185, 38, 51)
 
 
 def clamp(x, a=0.0, b=1.0):
@@ -325,7 +327,7 @@ class Intro:
                 n = (-tb[1]*3.1, tb[0]*3.1)
                 left_b, right_b = add(b, n), sub(b, n)
             age = front - (s0 + s1) / 2
-            color = lerp((30, 142, 225), CYAN, .55 + .45 * math.exp(-age / 42))
+            color = lerp(AXIS_DARK_RED, AXIS_RED, .55 + .45 * math.exp(-age / 42))
             projected = camera.segment(p3(a, .025), p3(b, .025))
             if projected:
                 points, depth = projected
@@ -347,15 +349,15 @@ class Intro:
             screen = camera.project(p3(p0, .055))
             if screen and -.02 * width < screen[0] < width * 1.02 and 0 < screen[1] < height:
                 radius = mix(clamp(camera.focal / screen[2] * .08, 1.1, 2.5), 1.5, rise)
-                scene.circle(screen, radius, tint(CYAN, visible * .85), fill=True, glow=.7)
+                scene.circle(screen, radius, tint(AXIS_RED, visible * .85), fill=True, glow=.7)
 
         # Un pulso corto acompaña al frente; se integra en el último punto al elevarse.
         head = camera.project(p3(p, .10))
         if head:
             power = 1 - .65 * rise
             radius = mix(5.5 + .35 * math.sin(t * 8), 3.3, rise)
-            scene.circle(head, radius * 2.5, tint(BLUE, .18 * power), fill=True, glow=1.8)
-            scene.circle(head, radius, tint(CYAN, power), fill=True, glow=2.5)
+            scene.circle(head, radius * 2.5, tint(AXIS_DARK_RED, .18 * power), fill=True, glow=1.8)
+            scene.circle(head, radius, tint(AXIS_RED, power), fill=True, glow=2.5)
             scene.circle(head, radius * .40, WHITE, fill=True, glow=.8)
 
         annotation = smooth((t - 8.25) / 1.75)
@@ -373,6 +375,7 @@ class Intro:
         if controls and t > 11.2:
             opacity = smooth((t - 11.2) / .7)
             scene.text((width * .5, height - 19), 'ESPACIO  Repetir     ·     F11  Pantalla completa     ·     ESC  Cerrar', 10 * factor, tint((76, 110, 131), opacity))
+        scene.text((width - 18, height - 14), '©JHM', 10, (83, 91, 103), anchor='right')
         return scene
 
     def annotations(self, scene, camera, opacity, worldline):

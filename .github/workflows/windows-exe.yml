@@ -7,6 +7,7 @@ on:
     paths:
       - '*.py'
       - '*.spec'
+      - 'version_windows.txt'
       - 'requirements*.txt'
       - 'fixtures/**'
       - 'LEEME_USO.txt'
@@ -36,6 +37,10 @@ jobs:
         run: python -m unittest discover -s . -p 'test_*.py' -v
       - name: Comprobar lectores e interfaz antes del empaquetado
         run: python launcher.py --self-test --gui-test --report source-selftest.json
+      - name: Compilar núcleo nativo
+        run: python compilar_nucleo.py build_ext --inplace
+      - name: Verificar núcleo compilado
+        run: python -m unittest discover -s . -p 'test_*.py' -v
       - name: Crear ejecutable independiente
         run: python -m PyInstaller --noconfirm --clean Replantea.spec
       - name: Comprobar el ejecutable congelado
