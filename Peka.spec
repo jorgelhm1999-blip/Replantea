@@ -5,7 +5,7 @@ root=Path(SPECPATH)
 from marca import icon_image
 icon_path=root/'peka.ico'
 icon_image(256).save(icon_path,format='ICO',sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
-datas=[];binaries=[];hiddenimports=['cuadro_excel','xml.sax.saxutils','motor','proyecto','anotaciones','formato_cad','dataclasses','csv','tempfile','copy','io','json','math']
+datas=[];binaries=[];hiddenimports=['numeros','cuadro_excel','xml.sax.saxutils','motor','proyecto','anotaciones','formato_cad','dataclasses','csv','tempfile','copy','io','json','math']
 for name in ('ezdwg','ezdxf'):
     da,bi,hi=collect_all(name)
     datas+=da;binaries+=bi;hiddenimports+=hi

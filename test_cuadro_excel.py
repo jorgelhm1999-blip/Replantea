@@ -9,7 +9,7 @@ class ExcelTests(unittest.TestCase):
     def test_signed_radii_azimuths_stations_and_final_point(self):
         a=Axis('a','E01','0',[Segment((0,0),(10,0)),Segment((10,0),(20,10),math.tan(math.pi/8))],pk0=50)
         rows=alignment_rows(a)
-        self.assertEqual(rows[0],['Rec',50,0,0,'100.0000',0,0,10])
+        self.assertEqual(rows[0],['Rec',50,0,0,100.0,0,0,10])
         self.assertEqual(rows[1][0],'Cur');self.assertEqual(rows[1][1],60)
         self.assertAlmostEqual(rows[1][5],-10)
         self.assertEqual(rows[-1][0],'');self.assertEqual(rows[-1][2:4],[20,10])

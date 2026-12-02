@@ -10,7 +10,7 @@ class CadFormatTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out,_=export(ezdxf.new(),Result([a,b],[]),tmp);z=ezdxf.readfile(out)
             texts=list(z.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]'))
-            self.assertEqual([t.text for t in texts],['V1-V2=10.00','V3-V4=15.00'])
+            self.assertEqual([t.text for t in texts],['V1-V2=10,00','V3-V4=15,00'])
             for t in texts:
                 self.assertEqual(t.dxf.char_height,1.5);self.assertEqual(t.dxf.line_spacing_factor,1)
                 self.assertFalse(t.dxf.get('bg_fill',0));self.assertEqual(t.dxf.color,256)
@@ -24,13 +24,13 @@ class CadFormatTests(unittest.TestCase):
             self.assertEqual(len(r.vertices),4)
             with tempfile.TemporaryDirectory() as tmp:
                 out,_=export(ezdxf.new(),r,tmp);z=ezdxf.readfile(out)
-                self.assertEqual([e.text for e in z.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]')],['V1-V2=100.00','V3-V4=40.00'])
+                self.assertEqual([e.text for e in z.modelspace().query(f'MTEXT[layer=="{DISTANCE_LAYER}"]')],['V1-V2=100,00','V3-V4=40,00'])
 
     def test_pk_text_is_on_tick_normal_and_all_generated_entities_by_layer(self):
         a=Axis('a','A','0',[Segment((0,0),(250,0))])
         with tempfile.TemporaryDirectory() as tmp:
             out,_=export(ezdxf.new(),Result([a],[]),tmp);z=ezdxf.readfile(out)
-            pk=next(t for t in z.modelspace().query('TEXT[layer=="RP_PK"]') if t.dxf.text=='0+100.000')
+            pk=next(t for t in z.modelspace().query('TEXT[layer=="RP_PK"]') if t.dxf.text=='0+100,000')
             self.assertAlmostEqual(pk.dxf.align_point.x,100)
             self.assertAlmostEqual(abs(pk.dxf.rotation),90)
             for e in z.modelspace():

@@ -1,4 +1,5 @@
 """Anotaciones CAD editables de centros, ángulos interiores y tangentes."""
+from numeros import numero_es
 from ezdxf import ARROWS
 from ezdxf.math import Vec2
 from ezdxf.render.mleader import HorizontalConnection,LeaderType
@@ -58,6 +59,7 @@ def add_tangent_annotations(doc,modelspace,curve):
     pi,p1,p2,base=geometry
     attrs=dict(layer='RP_ANGULOS',color=7,true_color=0)
     dim=modelspace.add_angular_dim_3p(base=base,center=pi,p1=p1,p2=p2,dimstyle='RP_ANGULAR',dxfattribs=attrs)
+    dim.dimension.dxf.text=numero_es(dim.dimension.get_measurement()*10/9,4)+'g'
     dim.set_arrows(blk1=ARROWS.architectural_tick,blk2=ARROWS.architectural_tick,size=.75)
     dim.render()
     for entity in doc.blocks[dim.dimension.dxf.geometry]:
@@ -77,4 +79,4 @@ def add_tangent_annotations(doc,modelspace,curve):
         builder.multileader.dxf.has_landing=1
         builder.multileader.dxf.leader_extend_to_text=1
         builder.multileader.dxf.has_text_frame=0
-        builder.quick_leader(f'{prefix}={(endpoint-pi).magnitude:.2f}',target=mid,segment1=normal*(6.+index*2.),connection_type=HorizontalConnection.bottom_of_top_line_underline)
+        builder.quick_leader(f'{prefix}={numero_es((endpoint-pi).magnitude,2)}',target=mid,segment1=normal*(6.+index*2.),connection_type=HorizontalConnection.bottom_of_top_line_underline)

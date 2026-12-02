@@ -1,5 +1,6 @@
 """Formato final de las anotaciones: colores exclusivamente Por capa."""
 import math,re
+from numeros import numero_es
 from ezdxf.colors import encode_raw_color
 
 DISTANCE_LAYER='03_RVI_REP_DIST_VERTICES_TXT'
@@ -24,7 +25,7 @@ def vertex_distances(modelspace,result):
             if distance<1e-6:continue
             angle=(math.degrees(math.atan2(dy,dx))+90)%180-90
             x=(a['p'][0]+b['p'][0])/2-dy/distance*1.8;y=(a['p'][1]+b['p'][1])/2+dx/distance*1.8
-            e=modelspace.add_mtext(f"{a['id']}-{b['id']}={distance:.2f}",dxfattribs=dict(layer=DISTANCE_LAYER,style='ARIAL',char_height=1.5,line_spacing_style=2,line_spacing_factor=1.))
+            e=modelspace.add_mtext(f"{a['id']}-{b['id']}={numero_es(distance,2)}",dxfattribs=dict(layer=DISTANCE_LAYER,style='ARIAL',char_height=1.5,line_spacing_style=2,line_spacing_factor=1.))
             e.set_location((x,y),rotation=angle,attachment_point=8)
 
 def by_layer(entity,layer):
