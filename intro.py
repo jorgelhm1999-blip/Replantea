@@ -375,7 +375,6 @@ class Intro:
         if controls and t > 11.2:
             opacity = smooth((t - 11.2) / .7)
             scene.text((width * .5, height - 19), 'ESPACIO  Repetir     ·     F11  Pantalla completa     ·     ESC  Cerrar', 10 * factor, tint((76, 110, 131), opacity))
-        scene.text((width - 18, height - 14), '©JHM', 10, (83, 91, 103), anchor='right')
         return scene
 
     def annotations(self, scene, camera, opacity, worldline):
