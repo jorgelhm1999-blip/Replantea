@@ -80,3 +80,6 @@ Nombre actualizado a Peka (sin tilde), incluida la animación, las propiedades d
 
 ## Cuadro Excel (0.9.4)
 Cada exportación incluye Cuadro_de_ejes.xlsx: tablas por eje con título editable, Tipo, P.K., X, Y, azimut centesimal de entrada, radio con signo (positivo a derecha), parámetro cero para rectas/arcos, longitud y punto final. Arial 11 aproximado de la captura; colores #4F81BD y #B8CCE4. No se asigna un CRS desconocido. Los arcos ya unificados se exportan como un elemento. Los números usan formato Excel; los azimuts se muestran con punto y cuatro decimales como en la referencia.
+
+## Animación sin marca de agua (0.9.5)
+Se elimina ©JHM de la animación de inicio. Se conserva el resto del diseño y las funciones de Peka.
