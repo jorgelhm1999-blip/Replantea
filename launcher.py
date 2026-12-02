@@ -1,7 +1,7 @@
 """Punto de entrada para Peka.exe y su comprobación integrada."""
 from pathlib import Path
 import argparse,json,logging,os,sys,traceback
-VERSION='0.9.3'
+VERSION='0.9.4'
 
 def main():
     parser=argparse.ArgumentParser()

@@ -77,3 +77,6 @@ Los arcos consecutivos de un eje se unifican para cálculo si comparten centro, 
 
 ## Peka e interfaz simplificada (0.9.3)
 Nombre actualizado a Peka (sin tilde), incluida la animación, las propiedades de Windows y Peka.exe. Se ocultan escala y brazos de transición; los valores predeterminados permanecen 1:2000, 3.5 m y 32.646 m. Los proyectos ya guardados conservan sus ajustes. Los nuevos proyectos se guardan como .peka.json y siguen abriéndose los antiguos .replantea.json. El repositorio conserva su ubicación.
+
+## Cuadro Excel (0.9.4)
+Cada exportación incluye Cuadro_de_ejes.xlsx: tablas por eje con título editable, Tipo, P.K., X, Y, azimut centesimal de entrada, radio con signo (positivo a derecha), parámetro cero para rectas/arcos, longitud y punto final. Arial 11 aproximado de la captura; colores #4F81BD y #B8CCE4. No se asigna un CRS desconocido. Los arcos ya unificados se exportan como un elemento. Los números usan formato Excel; los azimuts se muestran con punto y cuatro decimales como en la referencia.

@@ -19,6 +19,7 @@ def run(gui=False,require_frozen=False):
         assert abs(result.curves[0]['r']-10)<1e-8
         assert dist(result.curves[0]['center'],(110,210))<1e-8
         dest,summary=export(d,result,temp/'salida')
+        assert (temp/'salida'/'Cuadro_de_ejes.xlsx').is_file()
         reread=ezdxf.readfile(dest)
         assert not reread.audit().errors
         assert len(list(reread.modelspace().query('LWPOLYLINE')))==1
