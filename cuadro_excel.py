@@ -18,7 +18,7 @@ def alignment_rows(axis):
     rows.append(['',pk,*last.b,az(last.tangent(1)),'','',''])
     return rows
 
-def write_alignment_workbook(path,axes):
+def write_alignment_workbook(path,axes,roundabouts=()):
     """Una hoja con tablas consecutivas; nombres editables, valores numéricos reales."""
     ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
     rows=[];merges=[];row=1
@@ -28,15 +28,21 @@ def write_alignment_workbook(path,axes):
             if not math.isfinite(value):raise ValueError('Número no finito en cuadro de ejes.')
             return f'<c r="{ref}" s="{style}"><v>{value:.15g}</v></c>'
         return f'<c r="{ref}" s="{style}" t="inlineStr"><is><t xml:space="preserve">{escape(str(value))}</t></is></c>'
-    for axis in axes:
-        merges.append(f'<mergeCell ref="A{row}:H{row}"/>')
-        rows.append(f'<row r="{row}" ht="19" customHeight="1">'+''.join(cell(c,row,axis.name if c==0 else '',1) for c in range(8))+'</row>');row+=1
-        rows.append(f'<row r="{row}" ht="20" customHeight="1">'+''.join(cell(c,row,v,2) for c,v in enumerate(HEADERS))+'</row>');row+=1
-        for values in alignment_rows(axis):
-            styles=[3,4,4,4,5,6,6,4]
+    def table(title,headers,data,styles):
+        nonlocal row
+        count=len(headers);last=chr(64+count)
+        merges.append(f'<mergeCell ref="A{row}:{last}{row}"/>')
+        rows.append(f'<row r="{row}" ht="19" customHeight="1">'+''.join(cell(c,row,title if c==0 else '',1) for c in range(count))+'</row>');row+=1
+        rows.append(f'<row r="{row}" ht="20" customHeight="1">'+''.join(cell(c,row,v,2) for c,v in enumerate(headers))+'</row>');row+=1
+        for values in data:
             rows.append(f'<row r="{row}" ht="20" customHeight="1">'+''.join(cell(c,row,v,styles[c]) for c,v in enumerate(values))+'</row>');row+=1
         row+=2
+    for axis in axes:
+        table(axis.name,HEADERS,alignment_rows(axis),[3,4,4,4,5,6,6,4])
+    for group in roundabouts:
+        table(' / '.join(group['ejes']),['Centro','Coord. X','Coord. Y'],[[group['id'],*group['center']]],[3,6,6])
     sheet=f'<worksheet xmlns="{ns}"><dimension ref="A1:H{max(1,row-3)}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="8" width="17" customWidth="1"/></cols><sheetData>'+''.join(rows)+f'</sheetData><mergeCells count="{len(merges)}">'+''.join(merges)+'</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.25" right="0.25" top="0.3" bottom="0.3" header="0.1" footer="0.1"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>'
+    if not merges:sheet=sheet.replace('<mergeCells count="0"></mergeCells>','')
     border='<left style="dotted"><color rgb="FF939393"/></left><right style="dotted"><color rgb="FF939393"/></right><top style="thin"><color rgb="FF7BA0CD"/></top><bottom style="thin"><color rgb="FF7BA0CD"/></bottom><diagonal/>'
     xfs=['<xf fontId="0" fillId="0" borderId="0" numFmtId="0" xfId="0"/>']
     for font,fill,num,align in [(1,2,0,'center'),(2,3,0,'center'),(0,0,0,'center'),(0,0,165,'right'),(0,0,166,'right'),(0,0,164,'right')]:

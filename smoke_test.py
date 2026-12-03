@@ -64,10 +64,13 @@ def run(gui=False,require_frozen=False):
         assert all(t.dxf.color==256 and reread.layers.get(t.dxf.layer).rgb==(0,0,0) for t in tables)
         axes[0].roundabout=True
         marked=Result(axes,w)
-        assert not marked.vertices and len(marked.curves)==1 and len(marked.groups['TANGENTES'])==2
+        assert not marked.vertices and not marked.curves and not marked.groups['TANGENTES']
+        assert len(marked.groups['CENTROS DE CURVAS'])==1 and len(marked.roundabouts)==1
         marked_path,_=export(d,marked,temp/'glorieta')
         marked_doc=ezdxf.readfile(marked_path)
         assert not marked_doc.audit().errors
+        assert not list(marked_doc.modelspace().query('DIMENSION'))
+        assert not list(marked_doc.modelspace().query('*[layer=="RP_PK"]'))
         assert not list(marked_doc.modelspace().query('LINE[layer=="RP_RADIOS"]'))
         assert not list(marked_doc.modelspace().query('DIMENSION[layer=="RP_ANGULOS"]'))
         assert not list(marked_doc.modelspace().query('MULTILEADER[layer=="RP_TANGENTES"]'))

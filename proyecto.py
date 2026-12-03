@@ -77,7 +77,7 @@ def save_project(path, doc, axes, warnings, state):
     validate_state(state, axes)
     stream = io.StringIO()
     doc.write(stream)
-    payload = dict(format=FORMAT, schema_version=SCHEMA_VERSION, app_version='0.9.6',
+    payload = dict(format=FORMAT, schema_version=SCHEMA_VERSION, app_version='0.9.7',
                    cad_dxf=stream.getvalue(), axes=[axis_record(a) for a in axes],
                    warnings=list(warnings), state=state)
     # Comprobar la representación completa antes de escribir en disco.
@@ -132,6 +132,9 @@ def open_project(path):
         if data.get('app_version') in ('0.9.0','0.9.1') and state['label_overrides']:
             state['label_overrides']={}
             warnings.append('Numeración de curvas actualizada: se han retirado las posiciones manuales antiguas de etiquetas para evitar asociarlas a puntos distintos. Orden y configuración de ejes conservados.')
+        if data.get('app_version') in ('0.9.2','0.9.3','0.9.4','0.9.5','0.9.6') and any(a.roundabout for a in axes) and state['label_overrides']:
+            state['label_overrides']={}
+            warnings.append('Centros de glorietas unificados: posiciones manuales antiguas de etiquetas retiradas para evitar referencias incorrectas. Orden y configuración de ejes conservados.')
         return doc, axes, warnings, state
     except (KeyError, TypeError, json.JSONDecodeError, OverflowError) as error:
         raise ValueError('El proyecto está incompleto o contiene datos no válidos.') from error
