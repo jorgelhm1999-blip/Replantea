@@ -77,7 +77,7 @@ def save_project(path, doc, axes, warnings, state):
     validate_state(state, axes)
     stream = io.StringIO()
     doc.write(stream)
-    payload = dict(format=FORMAT, schema_version=SCHEMA_VERSION, app_version='0.9.7',
+    payload = dict(format=FORMAT, schema_version=SCHEMA_VERSION, app_version='0.9.8',
                    cad_dxf=stream.getvalue(), axes=[axis_record(a) for a in axes],
                    warnings=list(warnings), state=state)
     # Comprobar la representación completa antes de escribir en disco.
