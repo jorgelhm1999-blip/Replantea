@@ -1,4 +1,4 @@
-"""Peka 0.9.6: replanteo exacto de rectas y arcos planos; no modifica ejes."""
+"""Peka 0.9.7: replanteo exacto de rectas y arcos planos; no modifica ejes."""
 from dataclasses import dataclass, replace
 from pathlib import Path
 import math, json, csv, tempfile
@@ -190,10 +190,31 @@ def calculation_axes(axes,warnings):
         result.append(current)
     return result
 
+def roundabout_centers(axes,warnings):
+    groups=[]
+    for axis in axes:
+        if not axis.roundabout:continue
+        arcs=[s for s in axis.segments if s.center is not None]
+        if not arcs:
+            warnings.append(f'{axis.name}: eje marcado como glorieta sin arcos; no se puede calcular su centro.')
+            continue
+        center=arcs[0].center
+        tolerance=max(1e-5,max(s.radius for s in arcs)*1e-8)
+        if any(dist(s.center,center)>tolerance for s in arcs):
+            raise ValueError(f'{axis.name}: los arcos de la glorieta no comparten un centro. Revise la geometría o quite la marca de glorieta; no se puede asignar un centro único sin modificarla.')
+        if len(arcs)!=len(axis.segments):warnings.append(f'{axis.name}: el centro de la glorieta se calcula de sus arcos; los segmentos rectos no generan anotaciones.')
+        group=next((g for g in groups if dist(g['center'],center)<=max(tolerance,g['tolerance'])),None)
+        if group is None:
+            group=dict(center=center,tolerance=tolerance,ejes=[],handles=[],id=None)
+            groups.append(group)
+        group['ejes'].append(axis.name);group['handles'].append(axis.handle)
+    return groups
+
 class Result:
     def __init__(self,axes,warnings):
         self.warnings=list(warnings);self.axes=calculation_axes(axes,self.warnings);self.rows=[];self.curves=[];self.locations=[];self.vertices=[]
         self.curve_n=0;self.v_n=0;self.axis_vertices={};pi_used=set()
+        self.roundabouts=roundabout_centers(self.axes,self.warnings)
         events={a.handle:[] for a in self.axes}
         def event(axis,station,kind,p,pk,curve=None):
             # Clasificación manual por eje; los accesos conservan sus propios V.
@@ -203,6 +224,9 @@ class Result:
         # (incluidas TE/TS) y cruces no generan V por sí solos.
         for axis in self.axes:
             pk=axis.pk0
+            if axis.roundabout:
+                self.axis_vertices[axis.handle]=[]
+                continue
             if axis.segments:
                 event(axis,pk,'V',axis.segments[0].a,pk)
                 event(axis,pk+axis.length,'V',axis.segments[-1].b,pk+axis.length)
@@ -239,6 +263,12 @@ class Result:
                 if kind in ('V','PI'):continue
                 group='CENTROS DE CURVAS' if kind=='C' else 'TANGENTES'
                 self.point(f"{kind}{curve['id']}",p,group,axis.name,point_pk)
+        for group in self.roundabouts:
+            n=1
+            while n in used or n in used_curves:n+=1
+            used_curves.add(n);group['id']=f'C{n}'
+            for name in group['ejes']:
+                self.point(group['id'],group['center'],'CENTROS DE CURVAS',name,None)
         self.groups={g:[r for r in self.rows if r['grupo']==g] for g in ['VÉRTICES','TANGENTES','CENTROS DE CURVAS']}
     def point(self,label,p,group,axis,pk):
         row=next((r for r in self.rows if r['id']==label),None)
@@ -291,7 +321,9 @@ def coordinate_tables(modelspace,result,origin):
     centers_height=(len(result.groups['CENTROS DE CURVAS'])+1)*rh
     tables=[('VÉRTICES',tx,ty),('CENTROS DE CURVAS',right,ty),('TANGENTES',right,ty-centers_height-9.)]
     for group,x,y in tables:
-        rows=result.groups[group];bottom=y-(len(rows)+1)*rh
+        rows=result.groups[group]
+        if not rows:continue
+        bottom=y-(len(rows)+1)*rh
         title(group,x+cw[0]+(cw[1]+cw[2])/2,y+4.)
         # Cabecera escalonada: solo X e Y; el identificador empieza en la primera fila de datos.
         for j,caption in [(1,'X'),(2,'Y')]:
@@ -406,6 +438,7 @@ def export(doc,result,out,text_height=1.5,pk_step=100,label_overrides=None,scale
             add_tangent_annotations(d,m,c)
     segrows=[]
     for axis in result.axes:
+        if axis.roundabout:continue
         pk=axis.pk0;text(axis.name.upper(),add(axis.segments[0].a,(0,-5*gh)),'RP_EJES_NOMBRES',gh)
         for j,seg in enumerate(axis.segments):
             segrows.append([axis.name,j+1,'ARCO' if seg.center else 'RECTA',f'{pk:.6f}',f'{pk+seg.length:.6f}',f'{seg.length:.6f}', '' if not seg.center else f'{seg.radius:.6f}',f'{az(seg.tangent(0)):.6f}',f'{az(seg.tangent(1)):.6f}'])
@@ -450,12 +483,12 @@ def export(doc,result,out,text_height=1.5,pk_step=100,label_overrides=None,scale
     write_csv(out/'Curvas.csv',['CURVA','EJE','VERTICE','TE','TS','CENTRO_X','CENTRO_Y','RADIO','DESARROLLO','GIRO_g','TANGENTE','PK_TE','PK_TS'],[[f"C{c['id']}",c['eje'],c['vertex'],f"TE{c['id']}",f"TS{c['id']}",*c['center'],c['r'],c['length'],c['angle_g'],c['tangent'],c['pk0'],c['pk1']] for c in result.curves])
     write_csv(out/'Elementos.csv',['EJE','ELEMENTO','TIPO','PK_INICIO','PK_FIN','LONGITUD','RADIO','AZIMUT_ENTRADA_g','AZIMUT_SALIDA_g'],segrows)
     from cuadro_excel import write_alignment_workbook
-    write_alignment_workbook(out/'Cuadro_de_ejes.xlsx',result.axes)
+    write_alignment_workbook(out/'Cuadro_de_ejes.xlsx',[a for a in result.axes if not a.roundabout],result.roundabouts)
     config=[dict(orden=i+1,handle=a.handle,nombre=a.name,capa=a.layer,pk0=a.pk0,longitud=a.length,cerrado=a.closed,glorieta=a.roundabout) for i,a in enumerate(result.axes)]
     (out/'Configuracion.json').write_text(json.dumps(dict(escala=scale,**profile,transition_short=transition_short,transition_long=transition_long,radial_arrow=.75,center_mark=2.5,annotation_rgb=[0,0,0],vertex_rgb=[0,0,250],tablas=TABLE_FORMAT,anotaciones_curvas=ANNOTATION_FORMAT),indent=2),encoding='utf-8')
     (out/'Ejes.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
     summary=dict(ejes=len(result.axes),curvas=len(result.curves),vertices=len(result.groups['VÉRTICES']),tangencias=len(result.groups['TANGENTES']),incidencias=len(result.warnings))
-    (out/'Revision.txt').write_text('PEKA 0.9.6 — PRUEBA PARA REVISIÓN\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n\n'+ '\n'.join(result.warnings)+'\n\nNumeración según orden de ejes y sentido de recorrido. Perfil de escala en Configuracion.json. Sin ajuste de coordenadas ni radios. Ejes fuente conservados. Coordenadas en dibujo: 3 decimales; CSV: 6. PK independientes por entidad, origen 0 salvo configuración. Ejes sin nombre: E01… Revisión de continuidad y sentido pendiente. No se crean bases BR ni cotas Z. Salida exclusivamente XY. Numeración común de V, TE, TS y C; la relación está en Curvas.csv. Los textos CAD son editables. Uniones y cierres no se reparan automáticamente. Glorietas: clasificación manual documentada en Ejes.json; no generan V ni líneas auxiliares a PI. Generan V los inicios y finales de ejes y los PI de curvas. Los encuentros y TE/TS interiores no generan V. Los accesos conservan sus extremos y los V de sus curvas. Tablas ARIAL 2; filas 4; columnas 10/19.2289/19.2289; anclaje X/Y medio centro a 9.1366 derecha y 2.0211 abajo de la esquina de su celda. Identificadores azules; coordenadas y rejilla negras. Centros con círculo azul R1 y MTEXT ARIAL 1.75 con fondo RGB 250,250,250 y factor 1.0001. Ángulo interior en gon con 4 decimales como DIMENSION; directrices MULTILEADER TE/TS hacia puntos medios de PI–tangencias. No se generan ángulos ni directrices de PI en glorietas.\n',encoding='utf-8')
+    (out/'Revision.txt').write_text('PEKA 0.9.7 — PRUEBA PARA REVISIÓN\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n\n'+ '\n'.join(result.warnings)+'\n\nNumeración según orden de ejes y sentido de recorrido. Perfil de escala en Configuracion.json. Sin ajuste de coordenadas ni radios. Ejes fuente conservados. Coordenadas en dibujo: 3 decimales; CSV: 6. PK independientes por entidad, origen 0 salvo configuración. Ejes sin nombre: E01… Revisión de continuidad y sentido pendiente. No se crean bases BR ni cotas Z. Salida exclusivamente XY. Numeración común de V, TE, TS y C; la relación está en Curvas.csv. Los textos CAD son editables. Uniones y cierres no se reparan automáticamente. Glorietas: clasificación manual documentada en Ejes.json; solo generan un centro común, sin V, tangencias, radios, ángulos ni PK. Generan V los inicios y finales de ejes y los PI de curvas. Los encuentros y TE/TS interiores no generan V. Los accesos conservan sus extremos y los V de sus curvas. Tablas ARIAL 2; filas 4; columnas 10/19.2289/19.2289; anclaje X/Y medio centro a 9.1366 derecha y 2.0211 abajo de la esquina de su celda. Identificadores azules; coordenadas y rejilla negras. Centros con círculo azul R1 y MTEXT ARIAL 1.75 con fondo RGB 250,250,250 y factor 1.0001. Ángulo interior en gon con 4 decimales como DIMENSION; directrices MULTILEADER TE/TS hacia puntos medios de PI–tangencias. No se generan ángulos ni directrices de PI en glorietas.\n',encoding='utf-8')
     return dest,summary
 
 def label_layout(result,h=1.5,profile=None):

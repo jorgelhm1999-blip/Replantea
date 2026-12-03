@@ -8,7 +8,7 @@ from proyecto import save_project as write_project,open_project as read_project,
 
 class App:
     def __init__(self,root):
-        self.root=root;root.title('Peka 0.9.6');root.geometry('1380x850')
+        self.root=root;root.title('Peka 0.9.7');root.geometry('1380x850')
         self.doc=None;self.axes=[];self.warnings=[];self.result=None;self.offsets={};self.scale=1;self.origin=(0,0);self.queue=queue.Queue();self.busy=False
         self.project_path=None;self.saved_state=None;self.sources=[];self.caption_ticks=0;self.closing=False
         self.status=tk.StringVar(value='Abra un DWG o DXF. No se modificará el archivo original.')
@@ -108,7 +108,7 @@ class App:
         changed=self.has_unsaved_changes()
         name=self.project_path.name if self.project_path else 'Sin proyecto guardado'
         self.project_caption.set(name+(' · cambios sin guardar' if changed else ''))
-        self.root.title('Peka 0.9.6 · '+name+(' *' if changed else ''))
+        self.root.title('Peka 0.9.7 · '+name+(' *' if changed else ''))
 
     def continue_after_save(self,action):
         if self.busy:return
@@ -336,7 +336,14 @@ class App:
         if self.busy:return
         handles=list(self.tree.selection() if handles is None else handles)
         if not handles:return
+        previous={handle:self.axis(handle).roundabout for handle in handles}
         for handle in handles:self.axis(handle).roundabout=bool(value)
+        try:
+            from motor import roundabout_centers
+            roundabout_centers([a for a in self.axes if a.selected],[])
+        except ValueError as error:
+            for handle,old in previous.items():self.axis(handle).roundabout=old
+            messagebox.showerror('Glorieta',str(error));return
         self.refresh();self.calculate(fit_view=False)
     def calculate(self,fit_view=True,preserve_labels=False):
         if self.busy or not self.axes:return

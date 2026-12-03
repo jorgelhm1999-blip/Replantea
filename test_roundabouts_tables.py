@@ -18,12 +18,13 @@ def ring():
 
 
 class RoundaboutTests(unittest.TestCase):
-    def test_ring_keeps_tangencies_centers_and_curve_numbers_without_vertices(self):
+    def test_ring_keeps_only_one_center(self):
         a=ring();r=Result([a],[])
         self.assertEqual(r.vertices,[])
-        self.assertEqual([c['id'] for c in r.curves],[1,2,3,4])
-        self.assertEqual(len(r.groups['TANGENTES']),8)
-        self.assertEqual(len(r.groups['CENTROS DE CURVAS']),4)
+        self.assertEqual(r.curves,[])
+        self.assertEqual(len(r.roundabouts),1)
+        self.assertEqual(len(r.groups['TANGENTES']),0)
+        self.assertEqual(len(r.groups['CENTROS DE CURVAS']),1)
         self.assertTrue(all(c['vertex']=='' for c in r.curves))
         a.reverse();self.assertEqual(Result([a],[]).vertices,[])
         a.roundabout=False
@@ -40,16 +41,16 @@ class RoundaboutTests(unittest.TestCase):
                 self.assertTrue(all(v['ejes']==['ACCESO'] for v in r.vertices))
                 self.assertEqual({(v['x'],v['y']) for v in r.vertices},{(5,-20),(5,20)})
                 self.assertTrue(all(c['vertex']=='' for c in r.curves))
-                self.assertEqual(len(r.curves),4)
+                self.assertEqual(len(r.curves),0)
 
     def test_separate_open_axes_can_all_be_marked_and_excluded(self):
         a=ring()
         axes=[Axis(str(i),'G'+str(i),'0',[s],roundabout=True) for i,s in enumerate(a.segments)]
         r=Result(axes,[])
-        self.assertEqual(r.vertices,[]);self.assertEqual(len(r.curves),4)
+        self.assertEqual(r.vertices,[]);self.assertEqual(len(r.curves),0)
         axes[0].selected=False
         r=Result(axes,[])
-        self.assertEqual(r.vertices,[]);self.assertEqual(len(r.curves),3)
+        self.assertEqual(r.vertices,[]);self.assertEqual(len(r.curves),0)
         axes[0].selected=True;axes[0].roundabout=False
         self.assertEqual(len(Result(axes,[]).vertices),3)  # Extremos y PI del arco sin marcar.
 
@@ -69,12 +70,14 @@ class RoundaboutTests(unittest.TestCase):
             self.assertEqual(len(list(d.modelspace())),1)
             self.assertFalse(list(z.modelspace().query('TEXT[layer=="RP_VERTICES"]')))
             self.assertFalse(list(z.modelspace().query('LINE[layer=="RP_RADIOS"]')))
-            self.assertEqual(len(list(z.modelspace().query('DIMENSION'))),4)
-            self.assertTrue(list(z.modelspace().query('TEXT[layer=="RP_PK"]')))
+            self.assertEqual(len(list(z.modelspace().query('DIMENSION'))),0)
+            self.assertFalse(list(z.modelspace().query('TEXT[layer=="RP_PK"]')))
+            self.assertFalse(list(z.modelspace().query('LINE[layer=="RP_PK"]')))
+            self.assertEqual(len(list(z.modelspace().query('MTEXT[layer=="RP_CENTROS_TXT"]'))),1)
             self.assertEqual(json.loads((Path(tmp)/'Ejes.json').read_text())[0]['glorieta'],True)
             with open(Path(tmp)/'Curvas.csv',encoding='utf-8-sig') as stream:
                 rows=list(csv.DictReader(stream,delimiter=';'))
-            self.assertEqual(len(rows),4);self.assertTrue(all(row['VERTICE']=='' for row in rows))
+            self.assertEqual(rows,[])
 
 
 class TableTests(unittest.TestCase):
