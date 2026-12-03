@@ -6,7 +6,7 @@ from ezdxf.render.mleader import HorizontalConnection,LeaderType
 
 BLUE=0x0000FA
 FORMAT=dict(center_radius=1.,center_text_height=1.75,background_rgb=[255,255,255],background_scale=1.0001,
-    angular_arrow=.75,angular_arrow_type='ARCHTICK',angular_extension=1.25,angular_offset=.625,angular_text_height=1.5,angular_units='gon',angular_decimals=4,
+    angular_arrow=.75,angular_arrow_type='ARCHTICK',angular_extension=1.25,angular_offset=.625,angular_text_height=1.5,angular_units='gon',angular_decimals=4,angular_radius_max=25.,
     leader_type='straight',leader_arrow='NONE',leader_landing=True,leader_dogleg=.5,leader_gap=.5,leader_extend_to_text=True,leader_text_height=1.5,leader_attachment=6,leader_text_frame=False)
 
 
@@ -49,7 +49,7 @@ def tangent_geometry(curve):
     if u.det(v)<0:p1,p2=p2,p1;u,v=v,u
     bisector=u+v
     if bisector.magnitude<1e-10:return None
-    radius=max(1.25*min((p1-pi).magnitude,(p2-pi).magnitude),9.)
+    radius=min(FORMAT['angular_radius_max'],max(1.25*min((p1-pi).magnitude,(p2-pi).magnitude),9.))
     return pi,p1,p2,pi+bisector.normalize(radius)
 
 
